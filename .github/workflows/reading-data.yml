@@ -1,0 +1,47 @@
+name: Update reading page
+
+# Pulls the kindle_books sheet into reading/data/books.json and rebuilds the site
+# when a book changed. Runs hourly, or on demand with "Run workflow".
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: reading-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # commit reading/data/books.json
+      pages: write      # request a Pages build (commits from this token don't start one)
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Turn the sheet into reading/data/books.json
+        env:
+          SHEET_CSV_URL: ${{ vars.SHEET_CSV_URL }}
+        run: python3 _reading/build_data.py
+
+      - name: Commit data changes
+        id: commit
+        run: |
+          git add reading/data/books.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update reading list from sheet"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rebuild the site
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"

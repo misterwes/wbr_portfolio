@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading - wesley ratko</title>
+<meta name="description" content="What I last read, what I'm reading now, and a random pick for what's next from my Kindle library.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#e7e4dd,#22211e);--ink:light-dark(#151515,#ecebe6);--night:light-dark(#151515,#0c0c0c);--cobalt:light-dark(#2340ff,#1f33c4);--serif:"Newsreader",Georgia,serif;--sans:"Instrument Sans",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+h2,p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-height:100svh}
+section{display:flex;flex-direction:column;padding:26px clamp(20px,3vw,48px) 30px}
+#p1{background:var(--paper);color:var(--ink)}
+#p2{background:var(--night);color:#f1efe9}
+#p3{background:var(--cobalt);color:#fff}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:600;font-size:15px}
+.top small,.home{font-weight:400;font-size:14px;opacity:.75}
+.home{color:inherit;text-underline-offset:3px}
+.home:hover{opacity:1}
+.book{margin:auto 0;padding-block:28px 8px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.cover{position:relative;width:clamp(150px,56%,236px);aspect-ratio:2/3;margin-bottom:26px;border-radius:2px 5px 5px 2px;overflow:hidden;background:var(--cb);color:var(--cf);box-shadow:0 1px 2px rgb(0 0 0/.25),0 18px 34px -12px rgb(0 0 0/.55)}
+.cover::before{content:"";position:absolute;inset:0 auto 0 0;width:9%;background:linear-gradient(90deg,rgb(0 0 0/.28),rgb(255 255 255/.12) 70%,transparent);z-index:2}
+.gen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:16% 12% 12% 16%;text-align:start}
+.gen b{font:700 clamp(17px,1.7vw,24px)/1.08 var(--serif);overflow-wrap:break-word}
+.gen span{font-size:12px;font-weight:600;letter-spacing:.02em;border-top:1.5px solid currentColor;padding-top:8px;opacity:.9}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+h2{font:700 clamp(24px,2.3vw,34px)/1.08 var(--serif);max-width:20ch;text-wrap:balance}
+.sub{font:500 16px/1.3 var(--serif);font-style:italic;opacity:.75;margin-top:6px;max-width:32ch;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.by{font-size:17px;margin-top:12px}
+.cat{font-size:14px;opacity:.7;margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;margin-top:18px;padding:5px 13px;border:1.5px solid currentColor;border-radius:99px;font-size:14px;font-weight:600}
+.pill.on{background:currentColor}
+.pill.on i{color:var(--pbg);font-style:normal}
+#p1 .pill{--pbg:var(--paper)}#p2 .pill{--pbg:var(--night)}
+.rev{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:inherit;font-weight:600;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.note,.soon{font-size:14px;opacity:.75;max-width:30ch}
+.soon{margin-top:14px}
+.fine{font-size:13px;opacity:.65;margin-top:18px}
+.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px;width:100%}
+select,button{font:600 16px var(--sans);min-height:44px;border-radius:8px;padding:0 14px}
+select{max-width:100%;color:#fff;background:rgb(255 255 255/.12);border:1.5px solid rgb(255 255 255/.55)}
+option{color:#151515;background:#fff}
+button{border:0;background:#fff;color:#1a2bb8;cursor:pointer}
+button:disabled{opacity:.7;cursor:progress}
+select:focus-visible,button:focus-visible,.rev:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+button:focus-visible{outline-color:#fff}
+@media(max-width:760px){main{grid-template-columns:1fr}.cover{width:min(56vw,220px)}.book{padding-block:24px 12px}section{padding-bottom:36px}}
+</style>
+<main>
+  <section id="p1" aria-labelledby="l1">
+    <div class="top"><span id="l1">Last read</span><a class="home" href="/">wesley ratko</a></div>
+    <div class="book" id="b1"></div>
+    <p class="fine" id="updated"></p>
+  </section>
+  <section id="p2" aria-labelledby="l2">
+    <div class="top"><span id="l2">Currently reading</span></div>
+    <div class="book" id="b2"></div>
+  </section>
+  <section id="p3" aria-labelledby="l3">
+    <div class="top"><span id="l3">Next up</span><small id="count"></small></div>
+    <div class="book" id="b3" aria-live="polite"></div>
+    <div class="pick">
+      <label for="cat" hidden>Category</label>
+      <select id="cat"><option value="">Any category</option></select>
+      <button id="go" type="button">Pick at random</button>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Drawn covers: used until a COVER_URL image loads, and for books marked "none".
+const PAL=[['#c8371e','#fff'],['#0f5c4d','#fff'],['#e8b931','#151515'],['#2b2d42','#fff'],['#8a3b6e','#fff'],['#d96c3f','#151515'],['#3d6fb6','#fff'],['#cfc8b8','#151515']];
+const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+
+function split(t){
+  const main=t.split(/[:(]/)[0].trim();
+  let rest=t.slice(t.indexOf(main)+main.length).replace(/^[:\s]+/,'').trim().replace(/^\((.*)\)$/,'$1');
+  if(/^a novel\.?$/i.test(rest))rest='';
+  return {main,rest};
+}
+function people(a){
+  const n=a.split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const[l,f]=x.split(',').map(s=>s.trim());return f?`${f} ${l}`:l});
+  return n.length>2?`${n[0]} and others`:n.join(' and ');
+}
+const genre=b=>b.genre.split(';').map(x=>x.trim()).filter(x=>x&&x!==b.category&&x!=='Literature & Fiction')[0]||'';
+
+function card(b,kind){
+  const {main,rest}=split(b.title),[bg,fg]=PAL[hash(b.title)%PAL.length],g=genre(b);
+  const pill=kind==='last'
+    ?(b.dnf?'<span class="pill">Didn’t finish</span>':'<span class="pill on"><i>✓ Finished</i></span>')
+    :kind==='now'?'<span class="pill on"><i>In progress</i></span>'
+    :`<span class="pill">Unread · on the shelf since ${esc(b.added.slice(0,4))}</span>`;
+  const review=kind!=='last'?'':b.review
+    ?`<a class="rev" href="${esc(b.review)}">Read my review →</a>`
+    :'<p class="soon">Review coming soon</p>';
+  return `<div class="cover" style="--cb:${bg};--cf:${fg}"><div class="gen"><b>${esc(main)}</b><span>${esc(people(b.author))}</span></div><img alt="" hidden></div>
+  <h2>${esc(main)}</h2>${rest?`<p class="sub">${esc(rest)}</p>`:''}
+  <p class="by">${esc(people(b.author))}</p><p class="cat">${esc(b.category)}${g?' · '+esc(g):''}</p>${pill}${review}`;
+}
+
+function show(el,b,kind,quick,empty){
+  if(!b){el.innerHTML=`<p class="note">${empty}</p>`;return}
+  el.innerHTML=card(b,kind);
+  if(quick||!b.cover)return;                  // no images while shuffling
+  const img=el.querySelector('.cover img');
+  img.onload=()=>{img.hidden=false};          // drawn cover stays if the image fails
+  img.src=b.cover;
+}
+
+function init({updated,books}){
+  // Last read = latest FINISHED date (finished or DNF). Until dates exist, the newest book marked read.
+  const done=books.filter(b=>b.finished).sort((a,b)=>b.finished.localeCompare(a.finished));
+  const last=done[0]||books.filter(b=>b.read).sort((a,b)=>b.added.localeCompare(a.added))[0];
+  const now=books.find(b=>b.status==='reading'),pinned=books.find(b=>b.status==='next');
+  const pool=books.filter(b=>!b.read&&!b.dnf&&b!==now&&b!==last);
+  show($('#b1'),last,'last',false,'Nothing finished yet.');
+  show($('#b2'),now,'now',false,'Between books right now.');
+  $('#count').textContent=`${pool.length} unread`;
+  if(updated)$('#updated').textContent='Updated '+new Date(updated).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+
+  const counts={};pool.forEach(b=>counts[b.category]=(counts[b.category]||0)+1);
+  const sel=$('#cat'),btn=$('#go');
+  sel.innerHTML=`<option value="">Any category (${pool.length})</option>`+Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<option value="${esc(c)}">${esc(c)} (${n})</option>`).join('');
+  if(counts[store.get('nextCat')])sel.value=store.get('nextCat');
+
+  // A book marked "next" in the sheet wins; otherwise this browser's last pick, otherwise a random one.
+  let cur=pinned||pool.find(b=>b.title===store.get('nextUp'))||pool[Math.floor(Math.random()*pool.length)];
+  show($('#b3'),cur,'next',false,'Nothing left unread.');
+
+  btn.addEventListener('click',()=>{
+    const list=pool.filter(b=>!sel.value||b.category===sel.value);
+    if(!list.length)return;
+    const any=()=>list[Math.floor(Math.random()*list.length)];
+    let pick=any();while(list.length>1&&pick===cur)pick=any();
+    const done=()=>{cur=pick;store.set('nextUp',pick.title);show($('#b3'),pick,'next');btn.disabled=false;btn.focus()};
+    if(reduce)return done();
+    btn.disabled=true;let i=0;
+    const t=setInterval(()=>{if(++i>9){clearInterval(t);done()}else show($('#b3'),any(),'next',true)},65);
+  });
+  sel.addEventListener('change',()=>store.set('nextCat',sel.value));
+}
+
+fetch('data/books.json').then(r=>r.json()).then(init).catch(()=>{$('#b1').innerHTML='<p class="note">Couldn’t load the book list.</p>'});
+}
+</script>
+</body>
+</html>
