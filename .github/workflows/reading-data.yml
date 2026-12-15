@@ -22,20 +22,27 @@ jobs:
   update:
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # commit reading/data/books.json
+      contents: write   # commit reading/data/books.json and reading/covers/
       pages: write      # request a Pages build (commits from this token don't start one)
     steps:
       - uses: actions/checkout@v6
 
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install Pillow (to shrink covers)
+        run: python -m pip install --quiet pillow
+
       - name: Turn the sheet into reading/data/books.json
         env:
           SHEET_CSV_URL: ${{ vars.SHEET_CSV_URL || secrets.SHEET_CSV_URL }}   # a repo variable or a secret both work
-        run: python3 _reading/build_data.py
+        run: python _reading/build_data.py
 
       - name: Commit data changes
         id: commit
         run: |
-          git add reading/data/books.json
+          git add -A reading/data reading/covers 2>/dev/null || git add -A reading/data
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else

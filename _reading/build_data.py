@@ -6,9 +6,15 @@ Usage, from the repo root:
 
 Standard library only, so the GitHub Action needs no install step.
 The file is rewritten only when the books change, so commits mark real edits.
+
+Covers: each COVER_URL is downloaded once, shrunk to 480px wide and saved in
+reading/covers/, so the page loads them from the site itself instead of from
+Google Books or Open Library on every visit. Needs Pillow (pip install pillow);
+without it the page keeps loading covers from their original links.
 """
 
 import csv
+import hashlib
 import io
 import json
 import os
@@ -17,8 +23,15 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "reading", "data", "books.json")
+COVERS = os.path.join(ROOT, "reading", "covers")
+WIDTH = 480   # twice the widest the page shows a cover, so it stays sharp on high-density screens
 COLUMNS = ["READ", "DNF", "TITLE", "DATE", "AUTHOR(S)", "CATEGORY", "GENRE",
            "STATUS", "FINISHED", "REVIEW_URL", "COVER_URL"]
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -40,6 +53,45 @@ def warn(msg):
 def fail(msg):
     print(f"::error::{msg}")
     sys.exit(1)
+
+
+def local_cover(url, title):
+    """Saves a cover in reading/covers/ once and returns its path relative to /reading/.
+    Falls back to the original link if it can't be downloaded, and to '' if it's a placeholder."""
+    if not Image:
+        return url
+    name = hashlib.sha1(url.encode()).hexdigest()[:12] + ".jpg"
+    path = os.path.join(COVERS, name)
+    if not os.path.exists(path):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "wesleyratko.dev reading page"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                img = Image.open(io.BytesIO(resp.read()))
+                img.load()
+        except Exception as e:
+            warn(f"Couldn't download the cover for '{title}' ({e}); the page will load it from {url}")
+            return url
+        if img.width < 40:   # a 1px "no cover" placeholder, not a cover
+            warn(f"The cover link for '{title}' returns a blank placeholder; the page will draw a cover instead")
+            return ""
+        img = img.convert("RGB")
+        if img.width > WIDTH:
+            img = img.resize((WIDTH, round(img.height * WIDTH / img.width)), Image.LANCZOS)
+        os.makedirs(COVERS, exist_ok=True)
+        img.save(path, "JPEG", quality=82, optimize=True, progressive=True)
+        print(f"Saved cover: {title}")
+    return "covers/" + name
+
+
+def tidy_covers(books):
+    """Deletes saved covers no book points to any more (a replaced or cleared COVER_URL)."""
+    if not os.path.isdir(COVERS):
+        return
+    keep = {b["cover"][len("covers/"):] for b in books if b["cover"].startswith("covers/")}
+    for f in os.listdir(COVERS):
+        if f.endswith(".jpg") and f not in keep:
+            os.remove(os.path.join(COVERS, f))
+            print(f"Removed unused cover {f}")
 
 
 def to_book(row):
@@ -80,6 +132,13 @@ def main():
     books = [to_book(r) for r in reader if r["TITLE"].strip()]
     if not books:
         fail("The sheet came back with no books. Left reading/data/books.json alone.")
+    if not Image:
+        warn("Pillow isn't installed, so covers load from their original links")
+    for b in books:
+        if b["cover"]:
+            b["cover"] = local_cover(b["cover"], b["title"])
+    if Image:
+        tidy_covers(books)
 
     for b in books:
         if b["status"] not in STATUSES:
