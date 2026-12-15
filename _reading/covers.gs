@@ -1,115 +1,148 @@
 /**
- * Books menu for the kindle_books sheet.
+ * Books menu for the kindle_books sheet: a cover picker.
  *
- * Fills blank COVER_URL cells with a cover image link from Google Books,
- * the same lookup Obsidian's Book Search plugin uses. Rows with no match
- * get "none" so they aren't searched again; paste a URL over "none" (or
- * over a wrong cover) to fix it by hand.
+ * Books > Pick covers opens a dialog that shows one book at a time with
+ * candidate covers from Google Books and Open Library. Press a number (or
+ * click) to choose one; it's written to COVER_URL. N marks "none" (the page
+ * then draws a cover), S skips for now, B goes back to the previous book.
+ * Only rows with a blank COVER_URL come up, so you can stop and resume.
  *
- * Setup: Extensions > Apps Script, paste this file, save, reload the sheet.
- * Optional: add a GOOGLE_BOOKS_KEY script property (Project Settings >
- * Script properties) if Google starts refusing anonymous requests.
+ * Setup: Extensions > Apps Script. Paste this into Code.gs. Add an HTML
+ * file named Picker (+ > HTML) and paste Picker.html into it. Save, reload
+ * the sheet, and the Books menu appears.
+ * Optional: a GOOGLE_BOOKS_KEY script property (Project Settings > Script
+ * properties) if Google Books starts refusing requests.
  */
 
 const SHEET_NAME = 'kindle_books.csv';
-const BATCH = 20;                        // requests sent at once with fetchAll
-const TIME_LIMIT_MS = 4.5 * 60 * 1000;   // Apps Script stops a run at 6 minutes
+const GB = 'https://www.googleapis.com/books/v1/volumes';
+const enc = encodeURIComponent;
 
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Books')
-    .addItem('Fill missing covers', 'fillMissingCovers')
-    .addItem('Search again for "none" covers', 'retryNoneCovers')
+    .addItem('Pick covers', 'pickCovers')
     .addToUi();
 }
 
-function fillMissingCovers() { run_(v => v === ''); }
-function retryNoneCovers() { run_(v => v === 'none'); }
+function pickCovers() {
+  const html = HtmlService.createHtmlOutputFromFile('Picker').setWidth(1000).setHeight(700);
+  SpreadsheetApp.getUi().showModalDialog(html, 'Pick covers');
+}
 
-function run_(needsCover) {
-  const sheet = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
-  const values = sheet.getDataRange().getValues();
-  const head = values[0];
-  const col = name => {
-    const i = head.indexOf(name);
-    if (i < 0) throw new Error(`The sheet has no ${name} column.`);
-    return i;
-  };
-  const T = col('TITLE'), A = col('AUTHOR(S)'), C = col('COVER_URL');
-  const key = PropertiesService.getScriptProperties().getProperty('GOOGLE_BOOKS_KEY') || '';
-
-  const todo = [];
-  for (let r = 1; r < values.length; r++) {
-    if (String(values[r][T]).trim() && needsCover(String(values[r][C]).trim())) todo.push(r);
+/** Books still needing a cover: the ones the page shows first, then read books, then the rest. */
+function getQueue() {
+  const v = sheet_().getDataRange().getValues();
+  const c = cols_(v[0]);
+  const out = [];
+  for (let r = 1; r < v.length; r++) {
+    const title = String(v[r][c.TITLE]).trim();
+    if (!title || String(v[r][c.COVER_URL]).trim()) continue;
+    const status = String(v[r][c.STATUS]).trim();
+    const done = v[r][c.READ] === true || v[r][c.DNF] === true;
+    const fin = v[r][c.FINISHED] instanceof Date ? v[r][c.FINISHED].getTime() : 0;
+    out.push({ row: r + 1, title, author: String(v[r][c['AUTHOR(S)']]).trim(), rank: status ? 0 : done ? 1 : 2, fin });
   }
+  out.sort((a, b) => a.rank - b.rank || b.fin - a.fin || a.row - b.row);
+  return out.map(({ row, title, author }) => ({ row, title, author }));
+}
 
-  const started = Date.now();
-  let found = 0, none = 0, refused = false;
-  for (let i = 0; i < todo.length; i += BATCH) {
-    if (Date.now() - started > TIME_LIMIT_MS) break;
-    const rows = todo.slice(i, i + BATCH);
-    const urls = lookup_(rows.map(r => [values[r][T], values[r][A]]), key);
-    if (!urls) { refused = true; break; }
-    urls.forEach((url, j) => {
-      if (url === undefined) return;               // request failed: leave blank, try next run
-      sheet.getRange(rows[j] + 1, C + 1).setValue(url || 'none');
-      url ? found++ : none++;
+/** Candidate covers for one book: up to 6 from Google Books, then Open Library. */
+function getCandidates(title, author) {
+  const main = mainTitle_(title), last = lastName_(author), k = keyParam_();
+  const gUrl = q => GB + '?q=' + enc(q) + '&maxResults=6&printType=books&fields=' +
+    enc('items(id,volumeInfo(title,authors,publishedDate,imageLinks/thumbnail))') + k;
+  const [g, o] = UrlFetchApp.fetchAll([
+    { url: gUrl(`intitle:"${main}" inauthor:${last}`), muteHttpExceptions: true },
+    { url: 'https://openlibrary.org/search.json?title=' + enc(main) + '&author=' + enc(last) +
+        '&limit=8&fields=' + enc('title,author_name,first_publish_year,cover_i'), muteHttpExceptions: true },
+  ]);
+
+  const items = [], notes = [];
+  let gRes = g;
+  if (gRes.getResponseCode() === 200 && !(JSON.parse(gRes.getContentText()).items || []).length) {
+    gRes = UrlFetchApp.fetch(gUrl(`${main} ${last}`), { muteHttpExceptions: true });   // looser second try
+  }
+  const gCode = gRes.getResponseCode();
+  if (gCode === 200) {
+    (JSON.parse(gRes.getContentText()).items || []).forEach(it => {
+      const vi = it.volumeInfo || {}, th = vi.imageLinks && vi.imageLinks.thumbnail;
+      if (th) items.push({ src: 'Google', id: it.id, title: vi.title || '', by: (vi.authors || []).join(', '),
+                           year: (vi.publishedDate || '').slice(0, 4), thumb: clean_(th) });
     });
-    SpreadsheetApp.flush();
+  } else {
+    notes.push(gCode === 429 || gCode === 403
+      ? 'Google Books refused the request (quota). Wait a bit, or add a GOOGLE_BOOKS_KEY script property.'
+      : `Google Books error ${gCode}.`);
   }
-
-  const left = todo.length - found - none;
-  let msg = `Covers found: ${found}. No match: ${none}.`;
-  if (left) {
-    msg += refused
-      ? ` ${left} still to do. Google Books refused more requests; try again later.`
-      : ` ${left} still to do. Run it again to continue.`;
+  if (o.getResponseCode() === 200) {
+    const seen = {};
+    (JSON.parse(o.getContentText()).docs || []).forEach(d => {
+      if (!d.cover_i || seen[d.cover_i]) return;
+      seen[d.cover_i] = 1;
+      items.push({ src: 'Open Library', id: String(d.cover_i), title: d.title || '',
+                   by: (d.author_name || []).slice(0, 2).join(', '),
+                   year: d.first_publish_year ? String(d.first_publish_year) : '',
+                   thumb: `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` });
+    });
+  } else {
+    notes.push(`Open Library error ${o.getResponseCode()}.`);
   }
-  SpreadsheetApp.getActive().toast(msg, 'Books', 15);
+  return { items: items.slice(0, 9), note: notes.join(' ') };
 }
 
-/**
- * Looks up covers for [title, author] pairs.
- * Returns one entry per pair: a URL, '' for no match, or undefined if that
- * request failed. Returns null when Google refuses the batch (quota).
- */
-function lookup_(pairs, key) {
-  const k = key ? '&key=' + encodeURIComponent(key) : '';
-  const api = 'https://www.googleapis.com/books/v1/volumes';
+/** Saves a choice: {src, id, thumb} from getCandidates, or {url} (a pasted link or 'none'). */
+function saveCover(row, title, choice) {
+  let url;
+  if (choice.url) {
+    url = String(choice.url).trim();
+    if (url !== 'none' && !/^https?:\/\//.test(url)) throw new Error('That isn\'t a link.');
+  } else if (choice.src === 'Google') {
+    url = googleLargest_(choice.id) || choice.thumb;
+  } else if (choice.src === 'Open Library') {
+    url = `https://covers.openlibrary.org/b/id/${choice.id}-L.jpg`;
+  } else {
+    throw new Error('Nothing to save.');
+  }
+  url = url.replace(/^http:/, 'https:');
 
-  const search = UrlFetchApp.fetchAll(pairs.map(([title, author]) => ({
-    url: api + '?q=' + encodeURIComponent(`intitle:"${mainTitle_(title)}" inauthor:${lastName_(author)}`) +
-      '&maxResults=5&printType=books&fields=' + encodeURIComponent('items(id,volumeInfo/imageLinks/thumbnail)') + k,
-    muteHttpExceptions: true,
-  })));
-  if (search.some(refused_)) return null;
-
-  const hits = search.map(res => {
-    if (res.getResponseCode() !== 200) return undefined;
-    const items = JSON.parse(res.getContentText()).items || [];
-    return items.find(it => it.volumeInfo && it.volumeInfo.imageLinks) || '';
-  });
-
-  // The search only carries a ~128px thumbnail. The volume itself lists larger sizes.
-  const wanted = hits.map((hit, i) => [hit, i]).filter(([hit]) => hit);
-  const detail = UrlFetchApp.fetchAll(wanted.map(([hit]) => ({
-    url: api + '/' + encodeURIComponent(hit.id) + '?fields=' + encodeURIComponent('volumeInfo/imageLinks') + k,
-    muteHttpExceptions: true,
-  })));
-  if (detail.some(refused_)) return null;
-
-  const out = hits.map(hit => (hit ? '' : hit));
-  wanted.forEach(([hit, i], j) => {
-    let links = {};
-    if (detail[j].getResponseCode() === 200) {
-      links = (JSON.parse(detail[j].getContentText()).volumeInfo || {}).imageLinks || {};
-    }
-    out[i] = clean_(links.medium || links.small || links.thumbnail || hit.volumeInfo.imageLinks.thumbnail);
-  });
-  return out;
+  const sh = sheet_(), v = sh.getDataRange().getValues(), c = cols_(v[0]);
+  let r = row - 1;
+  if (!v[r] || String(v[r][c.TITLE]).trim() !== title) {   // the sheet was re-sorted while the dialog was open
+    r = v.findIndex((x, i) => i > 0 && String(x[c.TITLE]).trim() === title);
+    if (r < 0) throw new Error(`Couldn't find "${title}" in the sheet.`);
+  }
+  sh.getRange(r + 1, c.COVER_URL + 1).setValue(url);
+  return url;
 }
 
-const refused_ = res => res.getResponseCode() === 429 || res.getResponseCode() === 403;
+// The search only carries a ~128px thumbnail; the volume itself lists the larger sizes it has.
+function googleLargest_(id) {
+  const res = UrlFetchApp.fetch(GB + '/' + enc(id) + '?fields=' + enc('volumeInfo/imageLinks') + keyParam_(), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return '';
+  const L = (JSON.parse(res.getContentText()).volumeInfo || {}).imageLinks || {};
+  const u = L.medium || L.small || L.thumbnail;
+  return u ? clean_(u) : '';
+}
+
+function sheet_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
+  if (!sh) throw new Error(`No sheet named ${SHEET_NAME}.`);
+  return sh;
+}
+function cols_(head) {
+  const c = {};
+  ['TITLE', 'AUTHOR(S)', 'COVER_URL', 'STATUS', 'READ', 'DNF', 'FINISHED'].forEach(n => {
+    const i = head.indexOf(n);
+    if (i < 0) throw new Error(`The sheet has no ${n} column.`);
+    c[n] = i;
+  });
+  return c;
+}
+function keyParam_() {
+  const key = PropertiesService.getScriptProperties().getProperty('GOOGLE_BOOKS_KEY');
+  return key ? '&key=' + enc(key) : '';
+}
 const mainTitle_ = t => String(t).split(/[:(]/)[0].trim().replace(/"/g, '');
 const lastName_ = a => String(a).split(/[,;]/)[0].trim();
 const clean_ = u => u.replace(/^http:/, 'https:').replace('&edge=curl', '');
