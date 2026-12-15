@@ -13,7 +13,7 @@ Google Sheet ──(published as CSV)──> GitHub Action, hourly ──> readi
 ```
 
 - **`reading/index.html`** is the whole page. It has no front matter, so Jekyll copies it as is.
-- **`_reading/covers.gs`** and **`_reading/Picker.html`** run inside the sheet. *Books → Pick covers* opens a dialog that shows each book with a blank `COVER_URL` next to candidate covers from Google Books and Open Library. A number key picks one, N marks `none`, S skips, B goes back, or paste a link. Books the page shows first come up first.
+- **`_reading/covers.gs`** and **`_reading/Picker.html`** run inside the sheet. *Books → Pick covers* opens a dialog that shows each book with a blank `COVER_URL` next to candidate covers from Google Books and Open Library. A number key picks one, N marks `none`, S skips, B goes back, or paste a link. Books the page can show (reading, next, READ ticked) come first and are labeled; the picker tells you when you reach the unread ones, which only need a cover once they're next.
 - **`_reading/build_data.py`** reads the published CSV and writes `reading/data/books.json`. It only rewrites the file when a book changed. If a column goes missing it fails and leaves the old data in place.
 - **`.github/workflows/reading-data.yml`** runs the script hourly, on demand, and when anything in `_reading/` changes. It commits data changes, then asks Pages to rebuild. Commits pushed by the workflow don't start a Pages build on their own, so that last step is needed.
 

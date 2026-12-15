@@ -30,7 +30,7 @@ function pickCovers() {
   SpreadsheetApp.getUi().showModalDialog(html, 'Pick covers');
 }
 
-/** Books still needing a cover: the ones the page shows first, then read books, then the rest. */
+/** Books still needing a cover. First the ones the page can show (reading, next, READ ticked), then the unread rest. */
 function getQueue() {
   const v = sheet_().getDataRange().getValues();
   const c = cols_(v[0]);
@@ -44,7 +44,7 @@ function getQueue() {
     out.push({ row: r + 1, title, author: String(v[r][c['AUTHOR(S)']]).trim(), rank: status ? 0 : done ? 1 : 2, fin });
   }
   out.sort((a, b) => a.rank - b.rank || b.fin - a.fin || a.row - b.row);
-  return out.map(({ row, title, author }) => ({ row, title, author }));
+  return out.map(({ row, title, author, rank }) => ({ row, title, author, onPage: rank < 2 }));
 }
 
 /** Candidate covers for one book: up to 6 from Google Books, then Open Library. */

@@ -8,7 +8,9 @@
   header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:4px 4px 10px;border-bottom:2px solid #f4c430}
   #book{font-size:20px;font-weight:700}
   #by{color:#555}
-  #pos{color:#777;white-space:nowrap}
+  #pos{color:#777;white-space:nowrap;text-align:right}
+  .tag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:9px;font-size:12px;background:#e8f4f8;color:#0077b6}
+  .tag.later{background:#f1f1f1;color:#777}
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:14px 4px;min-height:330px;align-content:start}
   .cand{position:relative;display:flex;flex-direction:column;gap:4px;padding:8px;border:2px solid #e3e3e3;border-radius:8px;background:#fff;text-align:left;font:inherit;cursor:pointer}
   .cand:hover,.cand:focus-visible{border-color:#0077b6;outline:none}
@@ -65,7 +67,13 @@ async function render() {
   const b = queue[i];
   $('book').textContent = b.title;
   $('by').textContent = b.author;
-  $('pos').textContent = `${i + 1} of ${queue.length}`;
+  const left = queue.slice(i).filter(x => x.onPage).length;
+  $('pos').innerHTML = `${i + 1} of ${queue.length}<br>` + (b.onPage
+    ? `<span class="tag">On the page · ${left} left</span>`
+    : '<span class="tag later">Unread · only needed once it’s next</span>');
+  if (!b.onPage && queue[i - 1] && queue[i - 1].onPage) {
+    setStatus('Every book the page can show now has a cover. The rest are unread; keep going or close this box.');
+  }
   $('grid').innerHTML = '<p class="wait">Searching…</p>';
   $('note').textContent = '';
   items = [];
@@ -86,7 +94,11 @@ function choose(choice) {
   if (!b) return;
   setStatus(`Saving ${b.title}…`);
   google.script.run
-    .withSuccessHandler(() => { saved.add(b.row); setStatus(`Saved: ${b.title}`); if (i >= queue.length) render(); })
+    .withSuccessHandler(() => {
+      saved.add(b.row);
+      if ($('status').textContent.startsWith('Saving')) setStatus(`Saved: ${b.title}`);   // don't cover a milestone message
+      if (i >= queue.length) render();
+    })
     .withFailureHandler(e => setStatus(`Couldn't save ${b.title}: ${e.message || e}. Press B to go back and try again.`, true))
     .saveCover(b.row, b.title, choice);
   i++; render();
