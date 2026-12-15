@@ -1,6 +1,6 @@
 # Reading page
 
-The page at `/reading/` shows the book I read last, the one I'm reading now, and a random pick for what's next from my Kindle library. The data comes from a Google Sheet that I keep up by hand.
+The page at `/reading/` shows a book I've finished, the one I'm reading now, and the one I've lined up next, from my Kindle library. The data comes from a Google Sheet that I keep up by hand.
 
 Jekyll skips folders that start with an underscore, so nothing in `_reading/` is published.
 
@@ -15,7 +15,7 @@ Google Sheet ──(published as CSV)──> GitHub Action, hourly ──> readi
 - **`reading/index.html`** is the whole page. It has no front matter, so Jekyll copies it as is.
 - **`_reading/covers.gs`** and **`_reading/Picker.html`** run inside the sheet. *Books → Pick covers* opens a dialog that shows each book with a blank `COVER_URL` next to candidate covers from Google Books and Open Library. A number key picks one, N marks `none`, S skips, B goes back, or paste a link. Books the page shows first come up first.
 - **`_reading/build_data.py`** reads the published CSV and writes `reading/data/books.json`. It only rewrites the file when a book changed. If a column goes missing it fails and leaves the old data in place.
-- **`.github/workflows/reading-data.yml`** runs the script hourly and on demand, commits data changes, then asks Pages to rebuild. Commits pushed by the workflow don't start a Pages build on their own, so that last step is needed.
+- **`.github/workflows/reading-data.yml`** runs the script hourly, on demand, and when anything in `_reading/` changes. It commits data changes, then asks Pages to rebuild. Commits pushed by the workflow don't start a Pages build on their own, so that last step is needed.
 
 ## Setup (once)
 
@@ -28,12 +28,10 @@ Google Sheet ──(published as CSV)──> GitHub Action, hourly ──> readi
 
 | Column | What to put there | What the page does with it |
 |---|---|---|
-| `READ`, `DNF` | Check when finished or abandoned | Unread, not-DNF books are the random pool |
-| `STATUS` | `reading` on the current book; `next` to pin the next pick | Middle panel; pinned book shows in Next up on every device |
-| `FINISHED` | Date finished, or the date you stopped a DNF | Latest date becomes Last read |
-| `REVIEW_URL` | Link to the review post | "Read my review" link; otherwise "Review coming soon" |
+| `STATUS` | `read`, `reading` or `next` | `read`: one of these, at random on each visit, fills Finished. `reading`: Currently reading. `next`: Next up. One `reading` and one `next` at a time. |
+| `READ`, `DNF` | Check when finished or abandoned | Only the "unread" count in Next up uses these |
+| `REVIEW_URL` | Link to the review post | "Read my review" under Finished; nothing when blank |
 | `COVER_URL` | Chosen with *Books → Pick covers*; clear a cell to pick that one again | Cover image; `none` or blank shows a drawn cover |
-| `CATEGORY` | One of the existing categories | Filter for the random pick |
 
 Changes show up within the hour, or a few minutes after *Run workflow* (it's in the GitHub mobile app too).
 

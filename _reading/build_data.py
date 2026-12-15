@@ -22,6 +22,7 @@ OUT = os.path.join(ROOT, "reading", "data", "books.json")
 COLUMNS = ["READ", "DNF", "TITLE", "DATE", "AUTHOR(S)", "CATEGORY", "GENRE",
            "STATUS", "FINISHED", "REVIEW_URL", "COVER_URL"]
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+STATUSES = {"", "reading", "next", "read"}
 
 
 def read_source(src):
@@ -61,6 +62,8 @@ def to_book(row):
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SHEET_CSV_URL", "")
     if not src:
+        if os.environ.get("GITHUB_ACTIONS") == "true":   # in the workflow, a missing link is a setup error
+            sys.exit("SHEET_CSV_URL isn't set. Add it under Settings > Secrets and variables > Actions > Variables.")
         print("SHEET_CSV_URL is not set; keeping the current reading/data/books.json.")
         return
 
@@ -73,6 +76,9 @@ def main():
     if not books:
         sys.exit("The sheet came back with no books. Left reading/data/books.json alone.")
 
+    for b in books:
+        if b["status"] not in STATUSES:
+            warn(f"STATUS for '{b['title']}' is {b['status']!r}; the page only knows reading, next and read")
     for status in ("reading", "next"):
         hits = [b["title"] for b in books if b["status"] == status]
         if len(hits) > 1:

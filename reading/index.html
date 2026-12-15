@@ -59,22 +59,14 @@ h2{font:700 clamp(21px,1.9vw,28px)/1.25 var(--serif);color:var(--cream);max-widt
 .pill i{font-style:normal}
 .rev{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--gold2);font-weight:600;text-underline-offset:4px;text-decoration-thickness:1.5px;transition:color .3s ease}
 .rev:hover{color:var(--cream)}
-.note,.soon{font-size:14px;max-width:30ch}
-.soon{margin-top:14px}
+.note{font-size:14px;max-width:30ch}
 .fine{font-size:13px;opacity:.8;margin-top:18px}
-.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px;width:100%}
-select,button{font:600 16px var(--sans);min-height:44px;border-radius:22px;padding:0 18px}
-select{max-width:100%;color:var(--mist);background:rgba(0,0,0,.15);border:1px solid var(--gold)}
-option{color:var(--ink);background:#fff}
-button{border:0;background:var(--gold2);color:var(--ink);cursor:pointer;transition:background .3s ease,transform .3s ease}
-button:hover{background:var(--cream);transform:translateY(-2px)}
-button:disabled{opacity:.7;cursor:progress;transform:none}
-select:focus-visible,button:focus-visible,.rev:focus-visible,.site a:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.rev:focus-visible,.site a:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
 @media(max-width:760px){main{grid-template-columns:1fr}.cover{width:min(54vw,210px)}.book{padding-block:24px 12px}section{padding-bottom:36px}}
 </style>
 <main>
   <section id="p1" aria-labelledby="l1">
-    <div class="top"><span id="l1">Last read</span></div>
+    <div class="top"><span id="l1">Finished</span></div>
     <div class="book" id="b1"></div>
     <p class="fine" id="updated"></p>
   </section>
@@ -85,19 +77,12 @@ select:focus-visible,button:focus-visible,.rev:focus-visible,.site a:focus-visib
   <section id="p3" aria-labelledby="l3">
     <div class="top"><span id="l3">Next up</span><small id="count"></small></div>
     <div class="book" id="b3" aria-live="polite"></div>
-    <div class="pick">
-      <label for="cat" hidden>Category</label>
-      <select id="cat"><option value="">Any category</option></select>
-      <button id="go" type="button">Pick at random</button>
-    </div>
   </section>
 </main>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Drawn covers: used until a COVER_URL image loads, and for books marked "none".
 const PAL=[['#0077b6','#fffef0'],['#00a8a8','#fffef0'],['#2a9d8f','#fffef0'],['#d4a017','#2c3e50'],['#fffef0','#2c3e50'],['#48cae4','#2c3e50'],['#2c3e50','#fffef0'],['#6d9496','#fffef0']];   // site colors
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
@@ -120,54 +105,33 @@ function card(b,kind){
     ?(b.dnf?'<span class="pill">Didn’t finish</span>':'<span class="pill on"><i>✓ Finished</i></span>')
     :kind==='now'?'<span class="pill on"><i>In progress</i></span>'
     :`<span class="pill">Unread · on the shelf since ${esc(b.added.slice(0,4))}</span>`;
-  const review=kind!=='last'?'':b.review
-    ?`<a class="rev" href="${esc(b.review)}">Read my review →</a>`
-    :'<p class="soon">Review coming soon</p>';
+  const review=kind==='last'&&b.review?`<a class="rev" href="${esc(b.review)}">Read my review →</a>`:'';
   return `<div class="cover" style="--cb:${bg};--cf:${fg}"><div class="gen"><b>${esc(main)}</b><span>${esc(people(b.author))}</span></div><img alt="" hidden></div>
   <h2>${esc(main)}</h2>${rest?`<p class="sub">${esc(rest)}</p>`:''}
   <p class="by">${esc(people(b.author))}</p><p class="cat">${esc(b.category)}${g?' · '+esc(g):''}</p>${pill}${review}`;
 }
 
-function show(el,b,kind,quick,empty){
+function show(el,b,kind,empty){
   if(!b){el.innerHTML=`<p class="note">${empty}</p>`;return}
   el.innerHTML=card(b,kind);
-  if(quick||!b.cover)return;                  // no images while shuffling
+  if(!b.cover)return;
   const img=el.querySelector('.cover img');
   img.onload=()=>{img.hidden=false};          // drawn cover stays if the image fails
   img.src=b.cover;
 }
 
 function init({updated,books}){
-  // Last read = latest FINISHED date (finished or DNF). Until dates exist, the newest book marked read.
-  const done=books.filter(b=>b.finished).sort((a,b)=>b.finished.localeCompare(a.finished));
-  const last=done[0]||books.filter(b=>b.read).sort((a,b)=>b.added.localeCompare(a.added))[0];
-  const now=books.find(b=>b.status==='reading'),pinned=books.find(b=>b.status==='next');
-  const pool=books.filter(b=>!b.read&&!b.dnf&&b!==now&&b!==last);
-  show($('#b1'),last,'last',false,'Nothing finished yet.');
-  show($('#b2'),now,'now',false,'Between books right now.');
-  $('#count').textContent=`${pool.length} unread`;
+  // Everything comes from the sheet's STATUS column:
+  //   read    -> one picked at random on each visit for Finished
+  //   reading -> Currently reading
+  //   next    -> Next up (set in the sheet; visitors can't change it)
+  const by=st=>books.filter(b=>b.status===st);
+  const done=by('read'),now=by('reading')[0],next=by('next')[0];
+  show($('#b1'),done[Math.floor(Math.random()*done.length)],'last','Nothing marked read yet.');
+  show($('#b2'),now,'now','Between books right now.');
+  show($('#b3'),next,'next','Not chosen yet.');
+  $('#count').textContent=`${books.filter(b=>!b.read&&!b.dnf&&b.status!=='read').length} unread`;
   if(updated)$('#updated').textContent='Updated '+new Date(updated).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-
-  const counts={};pool.forEach(b=>counts[b.category]=(counts[b.category]||0)+1);
-  const sel=$('#cat'),btn=$('#go');
-  sel.innerHTML=`<option value="">Any category (${pool.length})</option>`+Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<option value="${esc(c)}">${esc(c)} (${n})</option>`).join('');
-  if(counts[store.get('nextCat')])sel.value=store.get('nextCat');
-
-  // A book marked "next" in the sheet wins; otherwise this browser's last pick, otherwise a random one.
-  let cur=pinned||pool.find(b=>b.title===store.get('nextUp'))||pool[Math.floor(Math.random()*pool.length)];
-  show($('#b3'),cur,'next',false,'Nothing left unread.');
-
-  btn.addEventListener('click',()=>{
-    const list=pool.filter(b=>!sel.value||b.category===sel.value);
-    if(!list.length)return;
-    const any=()=>list[Math.floor(Math.random()*list.length)];
-    let pick=any();while(list.length>1&&pick===cur)pick=any();
-    const done=()=>{cur=pick;store.set('nextUp',pick.title);show($('#b3'),pick,'next');btn.disabled=false;btn.focus()};
-    if(reduce)return done();
-    btn.disabled=true;let i=0;
-    const t=setInterval(()=>{if(++i>9){clearInterval(t);done()}else show($('#b3'),any(),'next',true)},65);
-  });
-  sel.addEventListener('change',()=>store.set('nextCat',sel.value));
 }
 
 fetch('data/books.json').then(r=>r.json()).then(init).catch(()=>{$('#b1').innerHTML='<p class="note">Couldn’t load the book list.</p>'});

@@ -1,12 +1,18 @@
 name: Update reading page
 
 # Pulls the kindle_books sheet into reading/data/books.json and rebuilds the site
-# when a book changed. Runs hourly, or on demand with "Run workflow".
+# when a book changed. Runs hourly, on demand with "Run workflow", and when
+# the tooling in _reading/ changes.
 
 on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+  push:                     # also run when the page's tooling changes
+    branches: [main]
+    paths:
+      - "_reading/**"
+      - ".github/workflows/reading-data.yml"
 
 concurrency:
   group: reading-data
