@@ -1,3 +1,5 @@
+---
+---
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -171,181 +173,48 @@
       </div>
 
       <nav class="section-nav" aria-label="Project categories">
-        <a href="#transportation">Transportation</a>
-        <a href="#safety">Public Safety</a>
-        <a href="#environment">Environment</a>
-        <a href="#consumer">Consumer Protection</a>
+        {%- for section in site.data.projects.sections %}
+        <a href="#{{ section.id }}">{{ section.name | split: " &" | first }}</a>
+        {%- endfor %}
       </nav>
 
-      <h3 class="section-header" id="transportation">
-        Transportation &amp; Infrastructure
-      </h3>
+      {%- for section in site.data.projects.sections %}
 
-      <div class="project">
-        <h2>
-          COVID cut San Antonio's transit services. Will they ever be restored?
+      <h3 class="section-header" id="{{ section.id }}">{{ section.name | escape }}</h3>
+
+      {%- for story in section.stories %}
+      <article class="project">
+        <h2 class="project-title">
+          {%- if story.story_url %}
+          <a href="{{ story.story_url }}" target="_blank" rel="noopener">{{ story.title | escape }}</a>
+          {%- else %}
+          {{ story.title | escape }}
+          {%- endif %}
         </h2>
-        <h4>
-          Data analysis reveals VIA's pandemic service cuts disproportionately
-          affected routes serving low-income neighborhoods
-        </h4>
-        <img
-          src="/assets/transit-service-cuts.png"
-          alt="Transit service analysis"
-        />
-        <p>
-          Analysis of VIA Metropolitan Transit service data showing impact of
-          pandemic cuts on San Antonio's public transportation network.
+        {%- if story.date %}
+        <time class="project-date" datetime="{{ story.date | date: '%Y-%m-%d' }}">{{ story.date | date: "%B %-d, %Y" }}</time>
+        {%- endif %}
+        {%- if story.summary %}
+        <p class="project-summary">{{ story.summary | escape }}</p>
+        {%- endif %}
+        {%- if story.image %}
+        <figure class="project-shot">
+          <img src="{{ story.image }}" alt="{{ story.alt | default: story.title | escape }}" loading="lazy" />
+        </figure>
+        {%- endif %}
+        {%- if story.case_study or story.pdf %}
+        <p class="project-links">
+          {%- if story.case_study %}
+          <a href="{{ story.case_study }}">Case study →</a>
+          {%- endif %}
+          {%- if story.pdf %}
+          <a href="/resources/{{ story.pdf }}" target="_blank" rel="noopener">PDF ↓</a>
+          {%- endif %}
         </p>
-        <a href="#">Read story →</a>
-      </div>
-
-      <div class="project">
-        <h2>Map: See which San Antonio bridges are slated for repairs</h2>
-        <h4>
-          Interactive map tracks city's multi-million dollar bridge repair
-          program
-        </h4>
-        <img src="/assets/bridge-condition.png" alt="Bridge repairs map" />
-        <p>
-          Searchable database and map showing condition ratings and planned
-          repairs for bridges across San Antonio.
-        </p>
-        <a href="#">Explore map →</a>
-      </div>
-
-      <div class="project">
-        <h2>Tracking San Antonio's highway construction projects</h2>
-        <h4>Live map shows TxDOT construction timelines and traffic impacts</h4>
-        <img
-          src="/assets/road-projects-tracker.png"
-          alt="Highway construction tracker"
-        />
-        <p>
-          Interactive tool helping commuters navigate major highway projects
-          across the metro area.
-        </p>
-        <a href="#">View tracker →</a>
-      </div>
-
-      <h3 class="section-header" id="safety">Public Safety &amp; Crime</h3>
-
-      <div class="project">
-        <h2>Map: Explore a decade of San Antonio road rage incidents</h2>
-        <h4>
-          Geospatial analysis reveals patterns in aggressive driving reports
-        </h4>
-        <img src="/assets/road-rage.png" alt="Road rage incidents map" />
-        <p>
-          Mapping 10 years of road rage incidents from SAPD data, showing
-          hotspots and temporal trends.
-        </p>
-        <a href="#">Explore data →</a>
-      </div>
-
-      <div class="project">
-        <h2>Texas police agencies make the case for shields</h2>
-        <h4>
-          Investigation into police equipment purchases following mass shootings
-        </h4>
-        <img
-          src="/assets/police-shields.png"
-          alt="Police shields investigation"
-        />
-        <p>
-          Data journalism project examining how Texas law enforcement agencies
-          justify ballistic shield purchases.
-        </p>
-        <a href="#">Read investigation →</a>
-      </div>
-
-      <div class="project">
-        <h2>What the data — and SAPD chief — say about San Antonio crime</h2>
-        <h4>
-          In-depth analysis challenges common narratives about local crime
-          trends
-        </h4>
-        <img src="/assets/crime-rate.png" alt="Crime data analysis" />
-        <p>
-          Statistical breakdown of San Antonio crime patterns, comparing
-          official statements with data trends.
-        </p>
-        <a href="#">Read analysis →</a>
-      </div>
-
-      <h3 class="section-header" id="environment">Environment &amp; Climate</h3>
-
-      <div class="project">
-        <h2>
-          Is your San Antonio home at risk of sinking? Use our searchable map.
-        </h2>
-        <h4>Subsidence risk mapping using geological survey data</h4>
-        <img src="/assets/land-subsidence.png" alt="Subsidence risk map" />
-        <p>
-          Interactive tool allowing homeowners to check their property's
-          vulnerability to ground subsidence.
-        </p>
-        <a href="#">Check your address →</a>
-      </div>
-
-      <div class="project">
-        <h2>Photos: See how the drought is affecting Central Texas lakes</h2>
-        <h4>Visual documentation of declining reservoir levels</h4>
-        <img src="/assets/lake-levels.png" alt="Lake drought photos" />
-        <p>
-          Photo story with data visualizations tracking water levels across
-          Central Texas reservoirs during historic drought.
-        </p>
-        <a href="#">View photos →</a>
-      </div>
-
-      <div class="project">
-        <h2>
-          San Antonio's airport struggles explained: Short runways, lack of
-          travelers and more
-        </h2>
-        <h4>
-          Runway length and alignment a limiting factor to how many destinations
-          are served by San Antonio International Airport
-        </h4>
-        <img src="/assets/airport-routes.png" alt="Airport routes map" />
-        <p>
-          This analysis combined data on runway lengths, flight routes and
-          traveler trends to explain the challenges facing San Antonio
-          International Airport.
-        </p>
-        <a
-          href="https://www.expressnews.com/news/local/article/san-antonio-airport-problems-17491627.php?utm_source=marketing&utm_medium=copy-url-link&utm_campaign=article-share&hash=aHR0cHM6Ly93d3cuZXhwcmVzc25ld3MuY29tL25ld3MvbG9jYWwvYXJ0aWNsZS9zYW4tYW50b25pby1haXJwb3J0LXByb2JsZW1zLTE3NDkxNjI3LnBocA%3D%3D&time=MTc2MjcxMTExNDUxMw%3D%3D&rid=MjEwZTI0MjUtN2MyZC00NzIzLTg1ZmItMDAyOGM5OTFmNDIw&sharecount=MA%3D%3D"
-          >Read the story →</a
-        >
-      </div>
-
-      <div class="project">
-        <h2>Photos: Summer camps before, after Guadalupe River flooding</h2>
-        <h4>Documenting flood damage to recreational areas</h4>
-        <img src="/assets/camp-mystic.png" alt="Flood damage photos" />
-        <p>
-          Before-and-after imagery showing impact of historic flooding on
-          popular summer camp facilities.
-        </p>
-        <a href="#">See coverage →</a>
-      </div>
-
-      <h3 class="section-header" id="consumer">Consumer Protection</h3>
-
-      <div class="project">
-        <h2>
-          Are deceptive solar operators active in your neighborhood? Here's the
-          data.
-        </h2>
-        <h4>Investigation maps consumer complaints against solar installers</h4>
-        <img src="/assets/solar-complaint-agg.png" alt="Solar complaints map" />
-        <p>
-          Database tool tracking complaints filed with state regulators against
-          solar energy companies operating in Texas.
-        </p>
-        <a href="#">Search complaints →</a>
-      </div>
+        {%- endif %}
+      </article>
+      {%- endfor %}
+      {%- endfor %}
     </div>
   </body>
 </html>

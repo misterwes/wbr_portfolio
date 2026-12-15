@@ -1,0 +1,125 @@
+# Stories shown on the front page, grouped by section in the order listed.
+#
+# Each story:
+#   title       headline (required)
+#   date        publication date, yyyy-mm-dd. Shown as "Nov. 9, 2025". Leave blank to hide.
+#   summary     one line
+#   image       screenshot in /assets
+#   alt         screenshot description for screen readers
+#   story_url   live story on the paper's site. Title links to it when set.
+#   case_study  link to a write-up, e.g. /project_pages/surface-heat.html
+#   pdf         file name in /resources, e.g. airport-routes.pdf
+#
+# Any link left blank is simply not shown, so there are no dead "#" links.
+
+sections:
+  - id: transportation
+    name: Transportation & Infrastructure
+    stories:
+      - title: "COVID cut San Antonio's transit services. Will they ever be restored?"
+        date:
+        summary: "VIA's pandemic service cuts hit routes serving low-income neighborhoods hardest."
+        image: /assets/transit-service-cuts.png
+        alt: Transit service analysis
+        story_url:
+        case_study:
+        pdf:
+
+      - title: "Map: See which San Antonio bridges are slated for repairs"
+        date:
+        summary: "An interactive map tracks the city's multimillion-dollar bridge repair program."
+        image: /assets/bridge-condition.png
+        alt: Bridge repairs map
+        story_url:
+        case_study:
+        pdf:
+
+      - title: "Tracking San Antonio's highway construction projects"
+        date:
+        summary: "A live map shows TxDOT construction timelines and traffic impacts."
+        image: /assets/road-projects-tracker.png
+        alt: Highway construction tracker
+        story_url:
+        case_study:
+        pdf:
+
+  - id: safety
+    name: Public Safety & Crime
+    stories:
+      - title: "Map: Explore a decade of San Antonio road rage incidents"
+        date:
+        summary: "Geospatial analysis reveals patterns in aggressive driving reports."
+        image: /assets/road-rage.png
+        alt: Road rage incidents map
+        story_url:
+        case_study:
+        pdf:
+
+      - title: "Texas police agencies make the case for shields"
+        date:
+        summary: "How Texas police agencies justify ballistic shield purchases after mass shootings."
+        image: /assets/police-shields.png
+        alt: Police shields investigation
+        story_url:
+        case_study:
+        pdf:
+
+      - title: "What the data — and SAPD chief — say about San Antonio crime"
+        date:
+        summary: "Crime data put next to the official account of San Antonio's crime trends."
+        image: /assets/crime-rate.png
+        alt: Crime data analysis
+        story_url:
+        case_study:
+        pdf:
+
+  - id: environment
+    name: Environment & Climate
+    stories:
+      - title: "Is your San Antonio home at risk of sinking? Use our searchable map."
+        date:
+        summary: "Homeowners can check their property's risk of land subsidence using geological survey data."
+        image: /assets/land-subsidence.png
+        alt: Subsidence risk map
+        story_url:
+        case_study:
+        pdf:
+
+      - title: "Photos: See how the drought is affecting Central Texas lakes"
+        date:
+        summary: "Photos and charts track falling reservoir levels during a historic drought."
+        image: /assets/lake-levels.png
+        alt: Lake drought photos
+        story_url:
+        case_study:
+        pdf:
+
+      - title: "San Antonio's airport struggles explained: Short runways, lack of travelers and more"
+        date:
+        summary: "Runway length and alignment limit how many destinations San Antonio International can serve."
+        image: /assets/airport-routes.png
+        alt: Airport routes map
+        story_url: https://www.expressnews.com/news/local/article/san-antonio-airport-problems-17491627.php
+        case_study:
+        pdf:
+
+      - title: "Photos: Summer camps before, after Guadalupe River flooding"
+        date:
+        summary: "Before-and-after imagery shows the flood's damage to summer camps along the Guadalupe."
+        image: /assets/camp-mystic.png
+        alt: Flood damage photos
+        story_url:
+        case_study:
+        pdf:
+
+  - id: consumer
+    name: Consumer Protection
+    stories:
+      - title: "Are deceptive solar operators active in your neighborhood? Here's the data."
+        date:
+        summary: "A searchable map of consumer complaints filed with state regulators against solar installers."
+        image: /assets/solar-complaint-agg.png
+        alt: Solar complaints map
+        story_url:
+        case_study:
+        pdf:

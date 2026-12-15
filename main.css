@@ -297,14 +297,15 @@ nav a:hover {
   border-left-color: #f4c430;
 }
 
-.project h2 {
+/* Notebook post cards */
+.notebook-section .project h2 {
   font-size: 1.5rem;
   margin-top: 0;
   margin-bottom: 0.5rem;
   color: #0077b6;
 }
 
-.project h4 {
+.notebook-section .project h4 {
   font-size: 1rem;
   font-weight: 400;
   margin-bottom: 1rem;
@@ -312,7 +313,7 @@ nav a:hover {
   line-height: 1.5;
 }
 
-.project img {
+.notebook-section .project img {
   width: 100%;
   max-width: 600px;
   height: 400px;
@@ -322,20 +323,98 @@ nav a:hover {
   margin-bottom: 0.75rem;
 }
 
-.project p {
+.notebook-section .project p {
   line-height: 1.6;
   margin-bottom: 0.75rem;
   color: #333;
 }
 
-.project a {
+.notebook-section .project a {
   color: #0077b6;
   text-decoration: none;
   font-weight: 600;
   transition: color 0.3s ease;
 }
 
-.project a:hover {
+.notebook-section .project a:hover {
+  color: #00a8a8;
+  text-decoration: underline;
+}
+
+/* Story card: four clearly different type sizes, largest to smallest:
+   title 1.6rem > summary 1.1rem > links 0.95rem > date 0.8rem caps */
+
+.project-title {
+  font-family: 'Merriweather', Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.25;
+  margin: 0 0 0.4rem;
+  color: #0077b6;
+}
+
+.project-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.project-title a:hover {
+  color: #00a8a8;
+  text-decoration: underline;
+}
+
+.project-date {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b6b6b;
+  margin-bottom: 0.75rem;
+}
+
+.project-summary {
+  font-size: 1.1rem;
+  line-height: 1.5;
+  color: #333;
+  margin: 0 0 1rem;
+}
+
+.project-shot {
+  margin: 0 0 1rem;
+  max-width: 600px;
+  border: 1px solid #c9d3da;
+  border-radius: 6px;
+  padding: 6px;
+  background: #f5f7f8;
+}
+
+.project-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 3px;
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.project-links a {
+  color: #0077b6;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.3s ease;
+}
+
+.project-links a:hover {
   color: #00a8a8;
   text-decoration: underline;
 }
