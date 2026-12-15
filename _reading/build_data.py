@@ -34,7 +34,12 @@ def read_source(src):
 
 
 def warn(msg):
-    print(f"::warning::{msg}")  # shows up as an annotation in the Actions run
+    print(f"::warning::{msg}")  # shows up as an annotation on the Actions run page
+
+
+def fail(msg):
+    print(f"::error::{msg}")
+    sys.exit(1)
 
 
 def to_book(row):
@@ -63,18 +68,18 @@ def main():
     src = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SHEET_CSV_URL", "")
     if not src:
         if os.environ.get("GITHUB_ACTIONS") == "true":   # in the workflow, a missing link is a setup error
-            sys.exit("SHEET_CSV_URL isn't set. Add it under Settings > Secrets and variables > Actions > Variables.")
+            fail("SHEET_CSV_URL isn't set. Add it under Settings > Secrets and variables > Actions > Variables.")
         print("SHEET_CSV_URL is not set; keeping the current reading/data/books.json.")
         return
 
     reader = csv.DictReader(io.StringIO(read_source(src)))
     missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
     if missing:
-        sys.exit(f"The sheet is missing columns {missing}. Left reading/data/books.json alone.")
+        fail(f"The sheet is missing columns {missing}. Left reading/data/books.json alone.")
 
     books = [to_book(r) for r in reader if r["TITLE"].strip()]
     if not books:
-        sys.exit("The sheet came back with no books. Left reading/data/books.json alone.")
+        fail("The sheet came back with no books. Left reading/data/books.json alone.")
 
     for b in books:
         if b["status"] not in STATUSES:
