@@ -1,5 +1,6 @@
 /**
- * Books menu for the kindle_books sheet: a cover picker.
+ * Books menu for the kindle_books sheet: a cover picker, and a button that
+ * sends the sheet to the website.
  *
  * Books > Pick covers opens a dialog that shows one book at a time with
  * candidate covers from Google Books and Open Library. Press a number (or
@@ -10,6 +11,12 @@
  * Setup: Extensions > Apps Script. Paste this into Code.gs. Add an HTML
  * file named Picker (+ > HTML) and paste Picker.html into it. Save, reload
  * the sheet, and the Books menu appears.
+ * Books > Update website sends the columns the site uses (not NOTE) to
+ * _reading/sheet.csv in the wbr_portfolio repo. That push starts the
+ * "Update reading page" workflow, which saves covers and rebuilds the site.
+ * Needs a GITHUB_TOKEN script property: a fine-grained token with
+ * Contents: Read and write on wbr_portfolio only.
+ *
  * Recommended: a GOOGLE_BOOKS_KEY script property (Project Settings > Script
  * properties). Without one, Google Books often refuses requests from Apps Script.
  */
@@ -22,6 +29,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Books')
     .addItem('Pick covers', 'pickCovers')
+    .addItem('Update website', 'updateWebsite')
     .addToUi();
 }
 
@@ -137,6 +145,72 @@ function googleLargest_(id) {
   const u = L.medium || L.small || L.thumbnail;
   return u ? clean_(u) : '';
 }
+
+const REPO = 'misterwes/wbr_portfolio';
+const SNAPSHOT = '_reading/sheet.csv';
+const SITE_COLUMNS = ['READ', 'DNF', 'TITLE', 'DATE', 'AUTHOR(S)', 'CATEGORY', 'GENRE',
+                      'STATUS', 'FINISHED', 'REVIEW_URL', 'COVER_URL'];   // everything but NOTE
+
+/** Sends the sheet to the website. Does nothing if it hasn't changed since the last update. */
+function updateWebsite() {
+  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) {
+    SpreadsheetApp.getUi().alert('Update website',
+      'Add a GITHUB_TOKEN script property first (Project Settings > Script properties).',
+      SpreadsheetApp.getUi().ButtonSet.OK);
+    return;
+  }
+  const csv = sheetCsv_();
+  const url = `https://api.github.com/repos/${REPO}/contents/${SNAPSHOT}`;
+  const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+
+  const cur = UrlFetchApp.fetch(url + '?ref=main', { headers, muteHttpExceptions: true });
+  let sha;
+  if (cur.getResponseCode() === 200) {
+    const file = JSON.parse(cur.getContentText());
+    sha = file.sha;
+    const old = Utilities.newBlob(Utilities.base64Decode(file.content.replace(/\n/g, ''))).getDataAsString('UTF-8');
+    if (old === csv) { toast_('Nothing has changed since the last update.'); return; }
+  } else if (cur.getResponseCode() !== 404) {   // 404 just means this is the first update
+    throw new Error(githubError_(cur));
+  }
+
+  const res = UrlFetchApp.fetch(url, {
+    method: 'put', headers, contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ message: 'Update reading list from the sheet', branch: 'main', sha,
+                              content: Utilities.base64Encode(csv, Utilities.Charset.UTF_8) }),
+  });
+  if (res.getResponseCode() !== 200 && res.getResponseCode() !== 201) throw new Error(githubError_(res));
+  toast_('Sent. The reading page updates in about 2 minutes.');
+}
+
+/** The site's columns as CSV, exactly as the sheet displays them. */
+function sheetCsv_() {
+  const v = sheet_().getDataRange().getDisplayValues();
+  const head = v[0];
+  const idx = SITE_COLUMNS.map(n => {
+    const i = head.indexOf(n);
+    if (i < 0) throw new Error(`The sheet has no ${n} column.`);
+    return i;
+  });
+  const t = head.indexOf('TITLE');
+  const cell = s => /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  return v.filter((r, i) => i === 0 || String(r[t]).trim())
+          .map(r => idx.map(i => cell(String(r[i]))).join(','))
+          .join('\n') + '\n';
+}
+
+function githubError_(res) {
+  const code = res.getResponseCode();
+  let msg = '';
+  try { msg = JSON.parse(res.getContentText()).message || ''; } catch (e) {}
+  const hint = code === 401 ? ' The GITHUB_TOKEN is wrong or has expired.'
+    : code === 403 || code === 404 ? ' The token needs Contents: Read and write on wbr_portfolio.'
+    : code === 409 ? ' Someone else changed the file at the same moment; try again.' : '';
+  return `GitHub refused the update (${code}${msg ? ': ' + msg : ''}).${hint}`;
+}
+
+const toast_ = msg => SpreadsheetApp.getActive().toast(msg, 'Books', 8);
 
 function sheet_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);

@@ -1,8 +1,9 @@
 name: Update reading page
 
-# Pulls the kindle_books sheet into reading/data/books.json and rebuilds the site
-# when a book changed. Runs hourly, on demand with "Run workflow", and when
-# the tooling in _reading/ changes.
+# Turns the kindle_books sheet into reading/data/books.json (plus saved covers)
+# and rebuilds the site when a book changed. Runs when Books > Update website in
+# the sheet sends _reading/sheet.csv, when the tooling in _reading/ changes,
+# hourly, and on demand with "Run workflow".
 
 on:
   schedule:
@@ -26,6 +27,9 @@ jobs:
       pages: write      # request a Pages build (commits from this token don't start one)
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: main          # the newest commit, not the one that started the run
+          fetch-depth: 0     # full history, so the rebase before pushing works
 
       - uses: actions/setup-python@v7
         with:
@@ -49,6 +53,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Update reading list from sheet"
+            git pull --rebase origin main   # in case the sheet sent another update meanwhile
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi

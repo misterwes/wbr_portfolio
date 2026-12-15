@@ -1,8 +1,9 @@
 """Turn the published kindle_books sheet (CSV) into reading/data/books.json for /reading/.
 
-Usage, from the repo root:
-    SHEET_CSV_URL=https://... python3 _reading/build_data.py
-    python3 _reading/build_data.py path/to/export.csv
+Where the sheet comes from, first match wins:
+    python3 _reading/build_data.py path/to/export.csv   (a file you name)
+    _reading/sheet.csv                                  (sent by Books > Update website in the sheet)
+    SHEET_CSV_URL=https://...                           (the sheet published to the web as CSV)
 
 Standard library only, so the GitHub Action needs no install step.
 The file is rewritten only when the books change, so commits mark real edits.
@@ -30,6 +31,7 @@ except ImportError:
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "reading", "data", "books.json")
+SNAPSHOT = os.path.join(ROOT, "_reading", "sheet.csv")
 COVERS = os.path.join(ROOT, "reading", "covers")
 WIDTH = 480   # twice the widest the page shows a cover, so it stays sharp on high-density screens
 COLUMNS = ["READ", "DNF", "TITLE", "DATE", "AUTHOR(S)", "CATEGORY", "GENRE",
@@ -117,10 +119,12 @@ def to_book(row):
 
 
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SHEET_CSV_URL", "")
+    src = (sys.argv[1] if len(sys.argv) > 1
+           else SNAPSHOT if os.path.exists(SNAPSHOT)
+           else os.environ.get("SHEET_CSV_URL", ""))
     if not src:
         if os.environ.get("GITHUB_ACTIONS") == "true":   # in the workflow, a missing link is a setup error
-            fail("SHEET_CSV_URL isn't set in this repo. Add it under Settings > Secrets and variables > Actions, as a variable or a secret.")
+            fail("No sheet to read: use Books > Update website in the sheet, or set SHEET_CSV_URL under Settings > Secrets and variables > Actions.")
         print("SHEET_CSV_URL is not set; keeping the current reading/data/books.json.")
         return
 
