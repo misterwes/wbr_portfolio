@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "w|": the site's name and blinking cursor, in its slate, cream and gold, under a strip of the accent bar -->
+  <defs>
+    <clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>
+    <linearGradient id="g" x2="1"><stop offset="0" stop-color="#00a8a8"/><stop offset=".25" stop-color="#0077b6"/><stop offset=".5" stop-color="#48cae4"/><stop offset=".75" stop-color="#2a9d8f"/><stop offset="1" stop-color="#00a8a8"/></linearGradient>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#3d4f5d"/>
+    <rect width="64" height="7" fill="url(#g)"/>
+  </g>
+  <polyline points="12,22 20,46 28,29 36,46 44,22" fill="none" stroke="#fffef0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="51" y="17" width="5" height="33" rx="1.5" fill="#f4c430"/>
+</svg>
