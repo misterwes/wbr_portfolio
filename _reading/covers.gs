@@ -70,11 +70,10 @@ function getCandidates(title, author) {
                            year: (vi.publishedDate || '').slice(0, 4), thumb: clean_(th) });
     });
   } else {
+    const why = g ? googleError_(g) : '';
     notes.push(!g ? "Google Books didn't answer in time."
-      : gCode === 429 || gCode === 403
-        ? (k ? 'Google Books refused the request even with your key (daily quota?).'
-             : 'Google Books refused the request (quota). Add a GOOGLE_BOOKS_KEY script property.')
-        : `Google Books error ${gCode}.`);
+      : `Google Books refused (${gCode}${why ? ': ' + why : ''}).` +
+        (gCode === 429 && !hasKey_() ? ' Add a GOOGLE_BOOKS_KEY script property.' : ''));
   }
   if (o && o.getResponseCode() === 200) {
     const seen = {};
@@ -153,9 +152,17 @@ function cols_(head) {
   });
   return c;
 }
+// Every Google Books request carries country=US: Google can't tell where Apps Script's servers are
+// and otherwise refuses with 403 "Cannot determine user location". The key, if set, rides along.
 function keyParam_() {
   const key = PropertiesService.getScriptProperties().getProperty('GOOGLE_BOOKS_KEY');
-  return key ? '&key=' + enc(key) : '';
+  return '&country=US' + (key ? '&key=' + enc(key) : '');
+}
+const hasKey_ = () => !!PropertiesService.getScriptProperties().getProperty('GOOGLE_BOOKS_KEY');
+
+// Google's own explanation of an error, when it sends one.
+function googleError_(res) {
+  try { return JSON.parse(res.getContentText()).error.message || ''; } catch (e) { return ''; }
 }
 const mainTitle_ = t => String(t).split(/[:(]/)[0].trim().replace(/"/g, '');
 const lastName_ = a => String(a).split(/[,;]/)[0].trim();
