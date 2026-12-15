@@ -10,8 +10,8 @@
  * Setup: Extensions > Apps Script. Paste this into Code.gs. Add an HTML
  * file named Picker (+ > HTML) and paste Picker.html into it. Save, reload
  * the sheet, and the Books menu appears.
- * Optional: a GOOGLE_BOOKS_KEY script property (Project Settings > Script
- * properties) if Google Books starts refusing requests.
+ * Recommended: a GOOGLE_BOOKS_KEY script property (Project Settings > Script
+ * properties). Without one, Google Books often refuses requests from Apps Script.
  */
 
 const SHEET_NAME = 'kindle_books.csv';
@@ -52,30 +52,31 @@ function getCandidates(title, author) {
   const main = mainTitle_(title), last = lastName_(author), k = keyParam_();
   const gUrl = q => GB + '?q=' + enc(q) + '&maxResults=6&printType=books&fields=' +
     enc('items(id,volumeInfo(title,authors,publishedDate,imageLinks/thumbnail))') + k;
-  const [g, o] = UrlFetchApp.fetchAll([
-    { url: gUrl(`intitle:"${main}" inauthor:${last}`), muteHttpExceptions: true },
-    { url: 'https://openlibrary.org/search.json?title=' + enc(main) + '&author=' + enc(last) +
-        '&limit=8&fields=' + enc('title,author_name,first_publish_year,cover_i'), muteHttpExceptions: true },
+  let [g, o] = fetchEach_([
+    gUrl(`intitle:"${main}" inauthor:${last}`),
+    'https://openlibrary.org/search.json?title=' + enc(main) + '&author=' + enc(last) +
+      '&limit=8&fields=' + enc('title,author_name,first_publish_year,cover_i'),
   ]);
+  if (g && g.getResponseCode() === 200 && !(JSON.parse(g.getContentText()).items || []).length) {
+    g = fetchEach_([gUrl(`${main} ${last}`)])[0];   // looser second try
+  }
 
   const items = [], notes = [];
-  let gRes = g;
-  if (gRes.getResponseCode() === 200 && !(JSON.parse(gRes.getContentText()).items || []).length) {
-    gRes = UrlFetchApp.fetch(gUrl(`${main} ${last}`), { muteHttpExceptions: true });   // looser second try
-  }
-  const gCode = gRes.getResponseCode();
+  const gCode = g ? g.getResponseCode() : 0;
   if (gCode === 200) {
-    (JSON.parse(gRes.getContentText()).items || []).forEach(it => {
+    (JSON.parse(g.getContentText()).items || []).forEach(it => {
       const vi = it.volumeInfo || {}, th = vi.imageLinks && vi.imageLinks.thumbnail;
       if (th) items.push({ src: 'Google', id: it.id, title: vi.title || '', by: (vi.authors || []).join(', '),
                            year: (vi.publishedDate || '').slice(0, 4), thumb: clean_(th) });
     });
   } else {
-    notes.push(gCode === 429 || gCode === 403
-      ? 'Google Books refused the request (quota). Wait a bit, or add a GOOGLE_BOOKS_KEY script property.'
-      : `Google Books error ${gCode}.`);
+    notes.push(!g ? "Google Books didn't answer in time."
+      : gCode === 429 || gCode === 403
+        ? (k ? 'Google Books refused the request even with your key (daily quota?).'
+             : 'Google Books refused the request (quota). Add a GOOGLE_BOOKS_KEY script property.')
+        : `Google Books error ${gCode}.`);
   }
-  if (o.getResponseCode() === 200) {
+  if (o && o.getResponseCode() === 200) {
     const seen = {};
     (JSON.parse(o.getContentText()).docs || []).forEach(d => {
       if (!d.cover_i || seen[d.cover_i]) return;
@@ -86,9 +87,22 @@ function getCandidates(title, author) {
                    thumb: `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` });
     });
   } else {
-    notes.push(`Open Library error ${o.getResponseCode()}.`);
+    notes.push(o ? `Open Library error ${o.getResponseCode()}.` : "Open Library didn't answer in time.");
   }
   return { items: items.slice(0, 9), note: notes.join(' ') };
+}
+
+/**
+ * Fetches URLs together; if that throws (a timeout or a dead connection), tries them one at a time
+ * so one slow service doesn't sink the other. A request that still fails comes back as null.
+ */
+function fetchEach_(urls) {
+  const opts = { muteHttpExceptions: true, timeoutSeconds: 12 };
+  try {
+    return UrlFetchApp.fetchAll(urls.map(url => Object.assign({ url }, opts)));
+  } catch (e) {
+    return urls.map(url => { try { return UrlFetchApp.fetch(url, opts); } catch (err) { return null; } });
+  }
 }
 
 /** Saves a choice: {src, id, thumb} from getCandidates, or {url} (a pasted link or 'none'). */
@@ -118,8 +132,8 @@ function saveCover(row, title, choice) {
 
 // The search only carries a ~128px thumbnail; the volume itself lists the larger sizes it has.
 function googleLargest_(id) {
-  const res = UrlFetchApp.fetch(GB + '/' + enc(id) + '?fields=' + enc('volumeInfo/imageLinks') + keyParam_(), { muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) return '';
+  const res = fetchEach_([GB + '/' + enc(id) + '?fields=' + enc('volumeInfo/imageLinks') + keyParam_()])[0];
+  if (!res || res.getResponseCode() !== 200) return '';
   const L = (JSON.parse(res.getContentText()).volumeInfo || {}).imageLinks || {};
   const u = L.medium || L.small || L.thumbnail;
   return u ? clean_(u) : '';

@@ -40,4 +40,4 @@ Changes show up within the hour, or a few minutes after *Run workflow* (it's in 
 - The workflow commits to `main` whenever the sheet changes. Pull before pushing other site changes, or the push will be rejected.
 - GitHub turns off scheduled workflows in a public repo after 60 days with no activity. *Run workflow* turns it back on.
 - The picker searches by title and the author's last name. When nothing fits, paste an image link (from Amazon, a publisher, Goodreads) into the box at the bottom.
-- Google Books allows only so many anonymous requests. If the picker says it's being refused, wait a while or add a `GOOGLE_BOOKS_KEY` script property; Open Library results still show either way.
+- Google Books often refuses anonymous requests from Apps Script. A free API key fixes that: create one in Google Cloud Console with the Books API enabled, then add it in Apps Script under *Project Settings → Script properties* as `GOOGLE_BOOKS_KEY`. Open Library results show either way.
