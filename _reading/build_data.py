@@ -68,7 +68,7 @@ def main():
     src = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SHEET_CSV_URL", "")
     if not src:
         if os.environ.get("GITHUB_ACTIONS") == "true":   # in the workflow, a missing link is a setup error
-            fail("SHEET_CSV_URL isn't set. Add it under Settings > Secrets and variables > Actions > Variables.")
+            fail("SHEET_CSV_URL isn't set in this repo. Add it under Settings > Secrets and variables > Actions, as a variable or a secret.")
         print("SHEET_CSV_URL is not set; keeping the current reading/data/books.json.")
         return
 

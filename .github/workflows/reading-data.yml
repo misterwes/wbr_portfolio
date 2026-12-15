@@ -29,7 +29,7 @@ jobs:
 
       - name: Turn the sheet into reading/data/books.json
         env:
-          SHEET_CSV_URL: ${{ vars.SHEET_CSV_URL }}
+          SHEET_CSV_URL: ${{ vars.SHEET_CSV_URL || secrets.SHEET_CSV_URL }}   # a repo variable or a secret both work
         run: python3 _reading/build_data.py
 
       - name: Commit data changes
