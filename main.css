@@ -163,6 +163,12 @@ h3.section-header:first-of-type {
   margin-top: 2rem;
 }
 
+/* Never let an image be wider than its container */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
 /* ==========================================================================
    NAVIGATION
    ========================================================================== */
@@ -383,6 +389,8 @@ nav a:hover {
 .project-shot {
   margin: 0 0 1rem;
   max-width: 600px;
+  box-sizing: border-box;
+  overflow: hidden;
   border: 1px solid #c9d3da;
   border-radius: 6px;
   padding: 6px;
@@ -471,4 +479,15 @@ footer {
   text-align: center;
   font-size: 0.9rem;
   color: #d0e8e8;
+}
+
+/* Phones: keep the top nav on screen */
+@media (max-width: 600px) {
+  nav {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  nav a {
+    padding: 0.4rem 0.6rem;
+  }
 }
