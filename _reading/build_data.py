@@ -22,7 +22,7 @@ OUT = os.path.join(ROOT, "reading", "data", "books.json")
 COLUMNS = ["READ", "DNF", "TITLE", "DATE", "AUTHOR(S)", "CATEGORY", "GENRE",
            "STATUS", "FINISHED", "REVIEW_URL", "COVER_URL"]
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-STATUSES = {"", "reading", "next", "read"}
+STATUSES = {"", "reading", "next"}
 
 
 def read_source(src):
@@ -83,7 +83,7 @@ def main():
 
     for b in books:
         if b["status"] not in STATUSES:
-            warn(f"STATUS for '{b['title']}' is {b['status']!r}; the page only knows reading, next and read")
+            warn(f"STATUS for '{b['title']}' is {b['status']!r}; the page only knows reading and next")
     for status in ("reading", "next"):
         hits = [b["title"] for b in books if b["status"] == status]
         if len(hits) > 1:

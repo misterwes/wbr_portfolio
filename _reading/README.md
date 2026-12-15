@@ -1,6 +1,6 @@
 # Reading page
 
-The page at `/reading/` shows a book I've finished, the one I'm reading now, and the one I've lined up next, from my Kindle library. The data comes from a Google Sheet that I keep up by hand.
+The page at `/reading/` shows a book I've finished (a different one on each visit), the one I'm reading now, and the one I've lined up next, from my Kindle library. The data comes from a Google Sheet that I keep up by hand.
 
 Jekyll skips folders that start with an underscore, so nothing in `_reading/` is published.
 
@@ -28,8 +28,8 @@ Google Sheet ──(published as CSV)──> GitHub Action, hourly ──> readi
 
 | Column | What to put there | What the page does with it |
 |---|---|---|
-| `STATUS` | `read`, `reading` or `next` | `read`: one of these, at random on each visit, fills Finished. `reading`: Currently reading. `next`: Next up. One `reading` and one `next` at a time. |
-| `READ`, `DNF` | Check when finished or abandoned | Only the "unread" count in Next up uses these |
+| `READ`, `DNF` | Check when finished or abandoned | Finished shows a random book with READ ticked on each visit; DNF shows "Didn't finish" on it. Both feed the unread count. |
+| `STATUS` | `reading` or `next`, one book each | Currently reading and Next up |
 | `REVIEW_URL` | Link to the review post | "Read my review" under Finished; nothing when blank |
 | `COVER_URL` | Chosen with *Books → Pick covers*; clear a cell to pick that one again | Cover image; `none` or blank shows a drawn cover |
 

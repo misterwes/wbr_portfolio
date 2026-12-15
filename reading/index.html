@@ -121,16 +121,13 @@ function show(el,b,kind,empty){
 }
 
 function init({updated,books}){
-  // Everything comes from the sheet's STATUS column:
-  //   read    -> one picked at random on each visit for Finished
-  //   reading -> Currently reading
-  //   next    -> Next up (set in the sheet; visitors can't change it)
-  const by=st=>books.filter(b=>b.status===st);
-  const done=by('read'),now=by('reading')[0],next=by('next')[0];
+  // Finished: a random book with the READ box ticked, new on each visit.
+  // Currently reading and Next up: STATUS "reading" and "next" (set in the sheet; visitors can't change them).
+  const done=books.filter(b=>b.read),now=books.find(b=>b.status==='reading'),next=books.find(b=>b.status==='next');
   show($('#b1'),done[Math.floor(Math.random()*done.length)],'last','Nothing marked read yet.');
   show($('#b2'),now,'now','Between books right now.');
   show($('#b3'),next,'next','Not chosen yet.');
-  $('#count').textContent=`${books.filter(b=>!b.read&&!b.dnf&&b.status!=='read').length} unread`;
+  $('#count').textContent=`${books.filter(b=>!b.read&&!b.dnf).length} unread`;
   if(updated)$('#updated').textContent='Updated '+new Date(updated).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 }
 
