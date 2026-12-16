@@ -77,6 +77,7 @@ h2{font:700 clamp(21px,1.9vw,28px)/1.25 var(--serif);color:var(--fg);max-width:2
   <section id="p1" aria-labelledby="l1">
     <div class="top"><span id="l1">Finished</span></div>
     <div class="book" id="b1"></div>
+    <p class="fine"><a class="rev" href="shelf/">See the whole shelf →</a></p>
     <p class="fine" id="updated"></p>
   </section>
   <section id="p2" aria-labelledby="l2">
@@ -136,7 +137,7 @@ function init({updated,books}){
   show($('#b1'),done[Math.floor(Math.random()*done.length)],'last','Nothing marked read yet.');
   show($('#b2'),now,'now','Between books right now.');
   show($('#b3'),next,'next','Not chosen yet.');
-  $('#count').textContent=`${books.filter(b=>!b.read&&!b.dnf).length} unread`;
+  $('#count').innerHTML=`<a href="shelf/?show=unread" style="color:inherit">${books.filter(b=>!b.read&&!b.dnf).length} unread</a>`;
   if(updated)$('#updated').textContent='Updated '+new Date(updated).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 }
 

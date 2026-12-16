@@ -13,6 +13,7 @@ Google Sheet ── Books → Update website ──> _reading/sheet.csv ──> 
 ```
 
 - **`reading/index.html`** is the whole page. It has no front matter, so Jekyll copies it as is.
+- **`reading/shelf/index.html`** is the full list at `/reading/shelf/`: every book as a cover, grouped or filtered by CATEGORY, with a gold corner for READ, a dark DNF corner for DNF, and a Review link when REVIEW_URL is set. It reads the same `books.json`, so it needs no extra step. Filters go in the address (`?genre=History&show=read&sort=added`), so a view can be linked.
 - **`_reading/covers.gs`** and **`_reading/Picker.html`** run inside the sheet. *Books → Pick covers* opens a dialog that shows each book with a blank `COVER_URL` next to candidate covers from Google Books and Open Library. A number key picks one, N marks `none`, S skips, B goes back, or paste a link. Books the page can show (reading, next, READ ticked) come first and are labeled; the picker tells you when you reach the unread ones, which only need a cover once they're next.
 - *Books → Update website* sends the columns the site uses (everything but NOTE) to `_reading/sheet.csv` in this repo. Its history doubles as a log of every change to the list.
 - **`_reading/build_data.py`** reads `_reading/sheet.csv` (or, if that doesn't exist yet, the sheet published as CSV at `SHEET_CSV_URL`) and writes `reading/data/books.json`, saving each cover in `reading/covers/` at 480px wide. It only rewrites the file when a book changed. If a column goes missing it fails and leaves the old data in place.
@@ -30,9 +31,9 @@ Google Sheet ── Books → Update website ──> _reading/sheet.csv ──> 
 
 | Column | What to put there | What the page does with it |
 |---|---|---|
-| `READ`, `DNF` | Check when finished or abandoned | Finished shows a random book with READ ticked on each visit; DNF shows "Didn't finish" on it. Both feed the unread count. |
+| `READ`, `DNF` | Check when finished or abandoned | Finished shows a random book with READ ticked on each visit; DNF shows "Didn't finish" on it. Both feed the unread count. On the shelf, corner flags. |
 | `STATUS` | `reading` or `next`, one book each | Currently reading and Next up |
-| `REVIEW_URL` | Link to the review post | "Read my review" under Finished; nothing when blank |
+| `REVIEW_URL` | Link to the review post (a Notebook post, e.g. `/notebook/...`) | "Read my review" under Finished; "Review →" on the shelf, plus the *With a review* filter; nothing when blank |
 | `COVER_URL` | Chosen with *Books → Pick covers*; clear a cell to pick that one again | Cover image; `none` or blank shows a drawn cover |
 
 After editing, run *Books → Update website*. The page changes about two minutes later. If nothing changed, it says so and sends nothing.
