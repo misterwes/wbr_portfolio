@@ -213,7 +213,7 @@ function init({books}){
   sync();
 }
 
-fetch('../data/books.json').then(r=>r.json()).then(init).catch(()=>{$('#grid').innerHTML='<p class="empty">Couldn’t load the book list.</p>'});
+fetch('../data/books.json',{cache:'no-cache'}).then(r=>r.json()).then(init).catch(()=>{$('#grid').innerHTML='<p class="empty">Couldn’t load the book list.</p>'});
 }
 </script>
 </body>

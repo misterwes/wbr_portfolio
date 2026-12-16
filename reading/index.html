@@ -146,7 +146,7 @@ function init({updated,books}){
   if(updated)$('#updated').textContent='Updated '+new Date(updated).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 }
 
-fetch('data/books.json').then(r=>r.json()).then(init).catch(()=>{$('#b1').innerHTML='<p class="note">Couldn’t load the book list.</p>'});
+fetch('data/books.json',{cache:'no-cache'}).then(r=>r.json()).then(init).catch(()=>{$('#b1').innerHTML='<p class="note">Couldn’t load the book list.</p>'});
 }
 </script>
 </body>
