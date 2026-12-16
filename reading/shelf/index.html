@@ -59,9 +59,12 @@ main{flex:1;background:var(--cream);color:var(--ink);padding:26px clamp(20px,3vw
 .cover{position:relative;aspect-ratio:2/3;border-radius:2px 4px 4px 2px;overflow:hidden;background:var(--cb);color:var(--cf);box-shadow:0 1px 2px rgb(0 0 0/.25),0 10px 18px -10px rgb(0 0 0/.55);transition:transform .2s ease,box-shadow .2s ease}
 .cover::before{content:"";position:absolute;inset:0 auto 0 0;width:8%;background:linear-gradient(90deg,rgb(0 0 0/.25),rgb(255 255 255/.1) 70%,transparent);z-index:2}
 .tile a:hover .cover{transform:translateY(-3px);box-shadow:0 1px 2px rgb(0 0 0/.25),0 16px 22px -10px rgb(0 0 0/.6)}
-.gen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:14% 10% 10% 15%}
+.gen{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:17% 12% 14% 18%;text-align:center;background:linear-gradient(160deg,rgb(255 255 255/.06),rgb(0 0 0/.12))}
 .gen b{font:700 14px/1.2 var(--serif);overflow-wrap:break-word;hyphens:auto;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.gen span{font-size:11px;font-weight:600;border-top:1.5px solid currentColor;padding-top:6px;opacity:.9}
+.gen span{font-size:11px;font-weight:600;opacity:.9}
+.gen::after{content:"";position:absolute;inset:7% 7% 7% 12%;border:1px solid currentColor;opacity:.45;pointer-events:none}
+.gen em{display:none;margin-top:auto;font:600 8.5px/1.25 var(--sans);font-style:normal;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.cover.none .gen em{display:block}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .dim .cover img,.dim .gen{opacity:.55;filter:grayscale(.6)}
 /* Corner flags: a folded corner, gold with a check for read, slate with DNF for didn't finish */
@@ -134,8 +137,8 @@ main{flex:1;background:var(--cream);color:var(--ink);padding:26px clamp(20px,3vw
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Drawn covers for books with no saved cover, same colors as /reading/
-const PAL=[['#0077b6','#fffef0'],['#00a8a8','#fffef0'],['#2a9d8f','#fffef0'],['#d4a017','#2c3e50'],['#fffef0','#2c3e50'],['#48cae4','#2c3e50'],['#2c3e50','#fffef0'],['#6d9496','#fffef0']];
+// Placeholder for books with no cover (or one that fails to load): a plain cloth binding with gold lettering.
+const PAL=[['#46596a','#f4c430']];
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 const short=t=>t.split(/[:(]/)[0].trim()||t;
 function people(a){
@@ -159,7 +162,7 @@ function tile(b){
   const [bg,fg]=PAL[hash(b.title)%PAL.length],name=short(b.title),by=people(b.author);
   const flag=b.dnf?'<span class="flag dnf" aria-hidden="true">DNF</span>':b.read?'<span class="flag read" aria-hidden="true">✓</span>':'';
   const said=b.dnf?' (didn’t finish)':b.read?' (read)':'';
-  const cover=`<div class="cover" style="--cb:${bg};--cf:${fg}"><div class="gen" aria-hidden="true"><b>${esc(name)}</b><span>${esc(by)}</span></div>${b.cover?`<img src="../${esc(b.cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${flag}</div>`;
+  const cover=`<div class="cover${b.cover?'':' none'}" style="--cb:${bg};--cf:${fg}"><div class="gen" aria-hidden="true"><b>${esc(name)}</b><span>${esc(by)}</span><em>Cover not available</em></div>${b.cover?`<img src="../${esc(b.cover)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('none');this.remove()">`:''}${flag}</div>`;
   const text=`<p class="t">${esc(name)}<span class="sr">${said}</span></p><p class="a">${esc(by)}</p>`;
   return b.review
     ?`<article class="tile${b.dnf?' dim':''}"><a href="${esc(b.review)}" title="${esc(b.title)}">${cover}${text}<p class="r">Review →</p></a></article>`

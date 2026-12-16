@@ -53,9 +53,12 @@ section{--fg:var(--cream);--fg2:var(--mist);--rule:var(--gold2);--pill:var(--gol
 .book{margin:auto 0;padding-block:28px 8px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .cover{position:relative;width:clamp(150px,52%,224px);aspect-ratio:2/3;margin-bottom:26px;border-radius:2px 5px 5px 2px;overflow:hidden;background:var(--cb);color:var(--cf);box-shadow:0 1px 2px rgb(0 0 0/.3),0 18px 34px -12px rgb(0 0 0/.65)}
 .cover::before{content:"";position:absolute;inset:0 auto 0 0;width:9%;background:linear-gradient(90deg,rgb(0 0 0/.28),rgb(255 255 255/.12) 70%,transparent);z-index:2}
-.gen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:16% 12% 12% 16%;text-align:start}
+.gen{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:18% 12% 14% 18%;text-align:center;background:linear-gradient(160deg,rgb(255 255 255/.06),rgb(0 0 0/.12))}
 .gen b{font:700 clamp(15px,1.5vw,21px)/1.2 var(--serif);overflow-wrap:break-word}
-.gen span{font-size:12px;font-weight:600;border-top:1.5px solid currentColor;padding-top:8px;opacity:.9}
+.gen span{font-size:12px;font-weight:600;opacity:.9}
+.gen::after{content:"";position:absolute;inset:7% 7% 7% 12%;border:1px solid currentColor;opacity:.45;pointer-events:none}
+.gen em{display:none;margin-top:auto;font:600 11px/1.25 var(--sans);font-style:normal;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.cover.none .gen em{display:block}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;animation:fade .25s ease}
 @keyframes fade{from{opacity:0}}
 h2{font:700 clamp(21px,1.9vw,28px)/1.25 var(--serif);color:var(--fg);max-width:20ch;text-wrap:balance}
@@ -93,8 +96,8 @@ h2{font:700 clamp(21px,1.9vw,28px)/1.25 var(--serif);color:var(--fg);max-width:2
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Drawn covers: used until a COVER_URL image loads, and for books marked "none".
-const PAL=[['#0077b6','#fffef0'],['#00a8a8','#fffef0'],['#2a9d8f','#fffef0'],['#d4a017','#2c3e50'],['#fffef0','#2c3e50'],['#48cae4','#2c3e50'],['#2c3e50','#fffef0'],['#6d9496','#fffef0']];   // site colors
+// Drawn cover: shown until a COVER_URL image loads; says "Cover not available" when there is none or it fails.
+const PAL=[['#46596a','#f4c430']];   // placeholder: plain cloth binding, gold lettering
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 
 function split(t){
@@ -116,7 +119,7 @@ function card(b,kind){
     :kind==='now'?'<span class="pill on"><i>In progress</i></span>'
     :`<span class="pill">Unread · on the shelf since ${esc(b.added.slice(0,4))}</span>`;
   const review=kind==='last'&&b.review?`<a class="rev" href="${esc(b.review)}">Read my review →</a>`:'';
-  return `<div class="cover" style="--cb:${bg};--cf:${fg}"><div class="gen"><b>${esc(main)}</b><span>${esc(people(b.author))}</span></div><img alt="" decoding="async" hidden></div>
+  return `<div class="cover" style="--cb:${bg};--cf:${fg}"><div class="gen"><b>${esc(main)}</b><span>${esc(people(b.author))}</span><em>Cover not available</em></div><img alt="" decoding="async" hidden></div>
   <h2>${esc(main)}</h2>${rest?`<p class="sub">${esc(rest)}</p>`:''}
   <p class="by">${esc(people(b.author))}</p><p class="cat">${esc(b.category)}${g?' · '+esc(g):''}</p>${pill}${review}`;
 }
@@ -124,9 +127,11 @@ function card(b,kind){
 function show(el,b,kind,empty){
   if(!b){el.innerHTML=`<p class="note">${empty}</p>`;return}
   el.innerHTML=card(b,kind);
-  if(!b.cover)return;
-  const img=el.querySelector('.cover img');
-  img.onload=()=>{img.hidden=false};          // drawn cover stays if the image fails
+  const box=el.querySelector('.cover');
+  if(!b.cover){box.classList.add('none');return}
+  const img=box.querySelector('img');
+  img.onload=()=>{img.hidden=false};
+  img.onerror=()=>box.classList.add('none');   // drawn cover stays, now labeled, if the image fails
   img.src=b.cover;
 }
 
