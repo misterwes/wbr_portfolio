@@ -32,6 +32,7 @@ Google Sheet ── Books → Update website ──> _reading/sheet.csv ──> 
 | Column | What to put there | What the page does with it |
 |---|---|---|
 | `READ`, `DNF` | Check when finished or abandoned | Finished shows a random book with READ ticked on each visit; DNF shows "Didn't finish" on it. Both feed the unread count. On the shelf, corner flags. |
+| `OMIT` | Check to keep a book off the site | Left out of `sheet.csv`, `books.json`, `/reading/` and the shelf, and skipped by the cover picker. Its saved cover is deleted on the next update. |
 | `STATUS` | `reading` or `next`, one book each | Currently reading and Next up |
 | `REVIEW_URL` | Link to the review post (a Notebook post, e.g. `/notebook/...`) | "Read my review" under Finished; "Review →" on the shelf, plus the *With a review* filter; nothing when blank |
 | `COVER_URL` | Chosen with *Books → Pick covers*; clear a cell to pick that one again | Cover image; `none` or blank shows a drawn cover |

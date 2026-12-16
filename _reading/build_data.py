@@ -133,7 +133,13 @@ def main():
     if missing:
         fail(f"The sheet is missing columns {missing}. Left reading/data/books.json alone.")
 
-    books = [to_book(r) for r in reader if r["TITLE"].strip()]
+    # OMIT is optional. The sheet's Update website already drops ticked rows; this also covers
+    # the SHEET_CSV_URL route, which sends the whole tab.
+    rows = [r for r in reader if r["TITLE"].strip()]
+    omitted = [r for r in rows if (r.get("OMIT") or "").strip().upper() == "TRUE"]
+    if omitted:
+        print(f"Left out {len(omitted)} books with OMIT ticked.")
+    books = [to_book(r) for r in rows if r not in omitted]
     if not books:
         fail("The sheet came back with no books. Left reading/data/books.json alone.")
     if not Image:

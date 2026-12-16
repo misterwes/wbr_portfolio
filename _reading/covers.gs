@@ -11,8 +11,8 @@
  * Setup: Extensions > Apps Script. Paste this into Code.gs. Add an HTML
  * file named Picker (+ > HTML) and paste Picker.html into it. Save, reload
  * the sheet, and the Books menu appears.
- * Books > Update website sends the columns the site uses (not NOTE) to
- * _reading/sheet.csv in the wbr_portfolio repo. That push starts the
+ * Books > Update website sends the columns the site uses (not NOTE), and
+ * only the rows with OMIT unticked, to _reading/sheet.csv in the wbr_portfolio repo. That push starts the
  * "Update reading page" workflow, which saves covers and rebuilds the site.
  * Needs a GITHUB_TOKEN script property: a fine-grained token with
  * Contents: Read and write on wbr_portfolio only.
@@ -42,10 +42,12 @@ function pickCovers() {
 function getQueue() {
   const v = sheet_().getDataRange().getValues();
   const c = cols_(v[0]);
+  const omit = v[0].indexOf('OMIT');   // optional column: ticked books never reach the site, so they need no cover
   const out = [];
   for (let r = 1; r < v.length; r++) {
     const title = String(v[r][c.TITLE]).trim();
     if (!title || String(v[r][c.COVER_URL]).trim()) continue;
+    if (omit >= 0 && v[r][omit] === true) continue;
     const status = String(v[r][c.STATUS]).trim();
     const done = v[r][c.READ] === true || v[r][c.DNF] === true;
     const fin = v[r][c.FINISHED] instanceof Date ? v[r][c.FINISHED].getTime() : 0;
@@ -184,7 +186,8 @@ function updateWebsite() {
   toast_('Sent. The reading page updates in about 2 minutes.');
 }
 
-/** The site's columns as CSV, exactly as the sheet displays them. */
+/** The site's columns as CSV, exactly as the sheet displays them. Rows with OMIT ticked are left out
+ *  here, so they never reach the public repo, books.json or either page. */
 function sheetCsv_() {
   const v = sheet_().getDataRange().getDisplayValues();
   const head = v[0];
@@ -194,8 +197,9 @@ function sheetCsv_() {
     return i;
   });
   const t = head.indexOf('TITLE');
+  const omit = head.indexOf('OMIT');   // optional: a sheet without the column sends every row
   const cell = s => /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-  return v.filter((r, i) => i === 0 || String(r[t]).trim())
+  return v.filter((r, i) => i === 0 || (String(r[t]).trim() && !(omit >= 0 && String(r[omit]).toUpperCase() === 'TRUE')))
           .map(r => idx.map(i => cell(String(r[i]))).join(','))
           .join('\n') + '\n';
 }
