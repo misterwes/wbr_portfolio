@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reading - wesley ratko</title>
-<meta name="description" content="What I last read, what I'm reading now, and a random pick for what's next from my Kindle library.">
+<meta name="description" content="What I last read, what I'm reading at my desk and on my nightstand, and what's next from my Kindle library.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -41,12 +41,15 @@ h2,p{margin:0}
   </nav>
 </header>
 <style>
-main{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+/* One column per panel that has a book; an empty desk or nightstand panel is hidden and the rest widen */
+main{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+section[hidden]{display:none}
 section{display:flex;flex-direction:column;padding:22px clamp(20px,3vw,48px) 30px}
 /* Each panel carries its own colors: background, main text, secondary text, rule, pills, links */
 section{--fg:var(--cream);--fg2:var(--mist);--rule:var(--gold2);--pill:var(--gold2);--pill-ink:var(--ink);--link:var(--gold2);background:var(--bg);color:var(--fg2)}
 #p1{--bg:var(--slate)}
 #p2{--bg:var(--cream);--fg:var(--ink);--fg2:#4d5d69;--rule:var(--gold);--pill:var(--ink);--pill-ink:var(--cream);--link:var(--blue)}
+#p4{--bg:var(--mist);--fg:var(--ink);--fg2:#3d4f5d;--rule:var(--slate);--pill:var(--ink);--pill-ink:var(--mist);--link:#005a8c}
 #p3{--bg:var(--blue);--fg:var(--cream);--fg2:var(--cream);--pill:var(--cream);--pill-ink:var(--blue);--link:var(--cream)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:.5rem;border-bottom:2px solid var(--rule);color:var(--fg);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
 .top small{font-size:14px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--fg2)}
@@ -74,7 +77,9 @@ h2{font:700 clamp(21px,1.9vw,28px)/1.25 var(--serif);color:var(--fg);max-width:2
 .fine{font-size:13px;opacity:.8;margin-top:18px}
 .rev:focus-visible{outline:3px solid var(--rule);outline-offset:3px}
 .site a:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
-@media(max-width:760px){main{grid-template-columns:1fr}.cover{width:min(54vw,210px)}.book{padding-block:24px 12px}section{padding-bottom:36px}}
+/* Four panels don't fit side by side on a tablet: two rows of two */
+@media(max-width:1100px) and (min-width:761px){main:has(#p2:not([hidden])):has(#p4:not([hidden])){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){main{grid-auto-flow:row;grid-template-columns:1fr}.cover{width:min(54vw,210px)}.book{padding-block:24px 12px}section{padding-bottom:36px}}
 </style>
 <main>
   <section id="p1" aria-labelledby="l1">
@@ -84,8 +89,12 @@ h2{font:700 clamp(21px,1.9vw,28px)/1.25 var(--serif);color:var(--fg);max-width:2
     <p class="fine" id="updated"></p>
   </section>
   <section id="p2" aria-labelledby="l2">
-    <div class="top"><span id="l2">Currently reading</span></div>
+    <div class="top"><span id="l2">At my desk</span></div>
     <div class="book" id="b2"></div>
+  </section>
+  <section id="p4" aria-labelledby="l4">
+    <div class="top"><span id="l4">On my nightstand</span></div>
+    <div class="book" id="b4"></div>
   </section>
   <section id="p3" aria-labelledby="l3">
     <div class="top"><span id="l3">Next up</span><small id="count"></small></div>
@@ -135,12 +144,22 @@ function show(el,b,kind,empty){
   img.src=b.cover;
 }
 
+// Books marked "reading" go on the desk when their CATEGORY is one of these (work reading),
+// and on the nightstand otherwise (fiction, memoir, history, everything else).
+const DESK=['Writing & Journalism','Technology','Science & Math','Business & Economics','Reference'];
+
 function init({updated,books}){
   // Finished: a random book with the READ box ticked, new on each visit.
-  // Currently reading and Next up: STATUS "reading" and "next" (set in the sheet; visitors can't change them).
-  const done=books.filter(b=>b.read),now=books.find(b=>b.status==='reading'),next=books.find(b=>b.status==='next');
+  // At my desk, On my nightstand and Next up: STATUS "reading" and "next" (set in the sheet; visitors can't change them).
+  const done=books.filter(b=>b.read),reading=books.filter(b=>b.status==='reading'),next=books.find(b=>b.status==='next');
+  const desk=reading.find(b=>DESK.includes(b.category)),bed=reading.find(b=>!DESK.includes(b.category));
   show($('#b1'),done[Math.floor(Math.random()*done.length)],'last','Nothing marked read yet.');
-  show($('#b2'),now,'now','Between books right now.');
+  // An empty desk or nightstand is hidden rather than shown blank. With neither, the nightstand stays to say so.
+  $('#p2').hidden=!desk;
+  $('#p4').hidden=!bed&&!!desk;
+  if(desk)show($('#b2'),desk,'now','');
+  show($('#b4'),bed,'now','Between books right now.');
+  if(!desk&&!bed)$('#l4').textContent='Currently reading';
   show($('#b3'),next,'next','Not chosen yet.');
   $('#count').innerHTML=`<a href="shelf/?show=unread" style="color:inherit">${books.filter(b=>!b.read&&!b.dnf).length} unread</a>`;
   if(updated)$('#updated').textContent='Updated '+new Date(updated).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});

@@ -153,10 +153,12 @@ def main():
     for b in books:
         if b["status"] not in STATUSES:
             warn(f"STATUS for '{b['title']}' is {b['status']!r}; the page only knows reading and next")
-    for status in ("reading", "next"):
+    # The page shows one "reading" book at the desk and one on the nightstand (sorted by CATEGORY,
+    # see DESK in reading/index.html), and one "next".
+    for status, room in (("reading", 2), ("next", 1)):
         hits = [b["title"] for b in books if b["status"] == status]
-        if len(hits) > 1:
-            warn(f"{len(hits)} books are marked {status}; the page uses the first: {hits[0]}")
+        if len(hits) > room:
+            warn(f"{len(hits)} books are marked {status}; the page shows at most {room}: {', '.join(hits)}")
 
     try:
         with open(OUT, encoding="utf-8") as f:

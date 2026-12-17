@@ -1,6 +1,6 @@
 # Reading page
 
-The page at `/reading/` shows a book I've finished (a different one on each visit), the one I'm reading now, and the one I've lined up next, from my Kindle library. The data comes from a Google Sheet that I keep up by hand.
+The page at `/reading/` shows a book I've finished (a different one on each visit), what I'm reading at my desk (for work) and on my nightstand (for me), and the one I've lined up next, from my Kindle library. The data comes from a Google Sheet that I keep up by hand.
 
 Jekyll skips folders that start with an underscore, so nothing in `_reading/` is published.
 
@@ -33,7 +33,7 @@ Google Sheet ── Books → Update website ──> _reading/sheet.csv ──> 
 |---|---|---|
 | `READ`, `DNF` | Check when finished or abandoned | Finished shows a random book with READ ticked on each visit; DNF shows "Didn't finish" on it. Both feed the unread count. On the shelf, corner flags. |
 | `OMIT` | Check to keep a book off the site | Left out of `sheet.csv`, `books.json`, `/reading/` and the shelf, and skipped by the cover picker. Its saved cover is deleted on the next update. |
-| `STATUS` | `reading` or `next`, one book each | Currently reading and Next up |
+| `STATUS` | `reading` on up to two books (one work, one not), `next` on one | At my desk, On my nightstand, and Next up. A `reading` book goes on the desk when its CATEGORY is Writing & Journalism, Technology, Science & Math, Business & Economics or Reference (the `DESK` list in `reading/index.html`), otherwise on the nightstand. An empty desk or nightstand is hidden, not shown blank. |
 | `REVIEW_URL` | Link to the review post (a Notebook post, e.g. `/notebook/...`) | "Read my review" under Finished; "Review →" on the shelf, plus the *With a review* filter; nothing when blank |
 | `COVER_URL` | Chosen with *Books → Pick covers*; clear a cell to pick that one again | Cover image; `none` or blank shows a drawn cover |
 
